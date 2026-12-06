@@ -395,7 +395,7 @@ export class Game {
       }
       case 'seats':
         if (!f.stubTaken) {
-          f.stubTaken = true; this.give('stub'); this.audio.pickup();
+          f.stubTaken = true; f.stubGot = true; this.give('stub'); this.audio.pickup();
           this.say('Found the charter ticket stub! Signed by the harbourmaster. Inspector Vale needs to see this.', 5.5);
         } else this.examine(spot);
         break;
