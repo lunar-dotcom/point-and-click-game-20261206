@@ -1,15 +1,18 @@
 // engine.js — the game itself: walking, smart-cursor interaction, the
 // dialogue player, inventory use/combine logic, the chained puzzle arcs
 // (lantern -> bun -> fuse; token -> key -> tower; stub -> crank; gloves ->
-// steam valve -> sump pin -> harbour points -> green flag; wake the tram),
-// the journal objectives, and the two endings.
+// steam valve -> sump pin -> harbour points -> green flag; wake the tram;
+// secret: promise Noor -> clapper -> dawn bell + floodgate -> song), the
+// journal objectives, the hint system (X), the fast-travel map (N), the
+// achievements tracker (T), and the three endings.
 
-import { HOTSPOTS, NPCS, ITEMS, EXAMINE, dialogueFor, FOLLOWUPS } from './story.js';
+import { HOTSPOTS, NPCS, ITEMS, EXAMINE, dialogueFor, FOLLOWUPS, ACHIEVEMENTS, hintFor } from './story.js';
 import { paintScene, SCENE_TOP, SCENE_BOTTOM } from './paint.js';
 import { drawWren, drawNpc } from './actors.js';
 import {
   drawTopBar, drawInventory, drawDialogue, drawJournal, drawHotspotHints,
   drawToast, drawCursor, drawTitle, drawEnding, inventorySlotAt, dialogueBox,
+  drawMap, drawAchievements, drawAchToast, topButtonAt, mapNodeAt,
 } from './ui.js';
 import { AmbientAudio } from './audio.js';
 
@@ -19,6 +22,14 @@ const EXITS = {
   toDepot2:  ['depot', 1080, 552], toDepot3: ['depot', 620, 556],
   toHarbour: ['harbour', 150, 552], toCanal2: ['canal', 1140, 552],
   toPump:    ['pump', 150, 552], toHarbour2: ['harbour', 1140, 552],
+  toYard:    ['yard', 150, 552], toCanalYard: ['canal', 640, 552],
+};
+
+// Where fast travel drops Wren in each scene.
+const TRAVEL_SPOTS = {
+  market: [640, 552], depot: [620, 556], cart: [640, 552], canal: [640, 552],
+  tower: [640, 556], tram: [400, 556], harbour: [640, 552], pump: [620, 556],
+  yard: [560, 556],
 };
 
 export class Game {
@@ -41,9 +52,16 @@ export class Game {
     this.pending = null;      // hotspot to use once Wren arrives
     this.dialogue = null;
     this.journalOpen = false;
+    this.mapOpen = false;
+    this.achOpen = false;
     this.showLabels = false;
     this.hover = null;
     this.toast = null;
+    this.achToast = null;
+    this.achievements = [];
+    this.visited = ['market'];
+    this.hintKey = null;
+    this.hintLevel = 0;
     this.ending = null;
     this.keys = new Set();
   }
@@ -53,11 +71,78 @@ export class Game {
   take(id) { this.inventory = this.inventory.filter(i => i !== id); if (this.selected === id) this.selected = null; }
   hotspots() { return HOTSPOTS[this.scene]; }
   solvedCount() {
-    return ['sawMotor','bunGot','fuseGot','keyGot','towerLoot','stubGot','crankGot','pointsSet','tramReady','ended']
+    return ['sawMotor','bunGot','fuseGot','keyGot','towerLoot','stubGot','crankGot','pointsSet','tramReady','bellReady','ended']
       .filter(f => this.flags[f]).length;
   }
 
   say(text, seconds = 4.2) { this.toast = { text, until: this.time + seconds }; }
+
+  // Record the current scene as found (for the map + explorer achievement).
+  // Called on every scene change, not just per frame, so fast travel never
+  // refuses a place Wren has literally just walked into.
+  markVisited() {
+    if (!this.visited.includes(this.scene)) {
+      this.visited.push(this.scene);
+      this.checkAchievements();
+    }
+  }
+
+  // Unlock any achievement whose flag now holds; banner + chime on unlock.
+  checkAchievements() {
+    if (this.visited.length >= 9) this.flags.visitedAll = true;
+    for (const a of ACHIEVEMENTS) {
+      if (this.flags[a.flag] && !this.achievements.includes(a.id)) {
+        this.achievements.push(a.id);
+        this.achToast = { title: a.title, until: this.time + 4.5 };
+        this.audio.tone(1046.5, 0.35, 'triangle', 0.06);
+        this.audio.tone(1568, 0.45, 'triangle', 0.05, 0.12);
+      }
+    }
+  }
+
+  // Contextual hint (X / 💡 button): nudge first, exact step when re-asked.
+  showHint() {
+    const h = hintFor(this.flags, id => this.has(id));
+    this.hintLevel = h.key === this.hintKey ? Math.min(this.hintLevel + 1, 1) : 0;
+    this.hintKey = h.key;
+    this.audio.click();
+    this.say('💡 Hint: ' + (this.hintLevel === 0 ? h.vague : h.specific) +
+      (this.hintLevel === 0 ? ' (press X again for the exact step)' : ''), 6.5);
+  }
+
+  // Fast travel from the map: only to places already found on foot.
+  travelTo(scene) {
+    if (!this.visited.includes(scene)) return false;
+    this.mapOpen = false;
+    if (scene === this.scene) return true;
+    const [x, y] = TRAVEL_SPOTS[scene];
+    this.scene = scene;
+    this.player.x = x; this.player.y = y; this.player.tx = x; this.player.ty = y;
+    this.pending = null;
+    this.audio.splash();
+    const names = {
+      market:'the night market', depot:'the tram depot', cart:"Pip's repair cart",
+      canal:'the canal steps', tower:'the signal tower', tram:'tram No.9',
+      harbour:'the harbour platform', pump:'Pump House No.2', yard:"the bellfounder's yard",
+    };
+    this.say('You hurry through the flooded lanes to ' + names[scene] + '.');
+    return true;
+  }
+
+  // The secret arc completes the moment promise + bell + gate all hold:
+  // Noor teaches the floodgate song on the spot.
+  checkBellReady() {
+    const f = this.flags;
+    if (f.bellReady || !f.bellPromise || !f.bellHung || !f.floodgateFree) return;
+    f.bellReady = true;
+    this.give('song');
+    this.audio.bell();
+    this.startDialogue([
+      ['noor', "Bell hung, gate free, promise kept. Come here, conductor — the floodgate song, as my mother taught me. Sing it at the DAWN lever and the water listens."],
+      ['wren', "'Open slow, open true, river take the road for you.' Got it, Noor. At dawn, we ring them home."],
+    ], [{ id: 'bye', text: 'Take the floodgate song sheet. 🔔' }]);
+    this.checkAchievements();
+  }
 
   startDialogue(lines, choices = [{ id: 'bye', text: 'Continue.' }]) {
     this.dialogue = { lines, choices, index: 0, chars: 0 };
@@ -66,6 +151,7 @@ export class Game {
   talkTo(npc) {
     const tree = dialogueFor(npc, this.flags, id => this.has(id));
     if (npc === 'yara') this.flags.yaraMet = true;
+    if (npc === 'noor') this.flags.noorMet = true;
     this.startDialogue(tree.lines, tree.choices);
   }
 
@@ -76,7 +162,8 @@ export class Game {
       const line = this.dialogue.lines[this.dialogue.index];
       if (line) this.dialogue.chars = Math.min(line[1].length, this.dialogue.chars + dt * 55);
     }
-    if (this.mode !== 'play' || this.dialogue || this.journalOpen) return;
+    if (this.mode === 'play') this.markVisited();
+    if (this.mode !== 'play' || this.dialogue || this.journalOpen || this.mapOpen || this.achOpen) return;
     const p = this.player;
     // keyboard walking overrides click-to-walk
     let kx = 0, ky = 0;
@@ -133,6 +220,9 @@ export class Game {
     drawToast(ctx, this);
     drawDialogue(ctx, this);
     drawJournal(ctx, this);
+    drawMap(ctx, this);
+    drawAchievements(ctx, this);
+    drawAchToast(ctx, this);
     drawCursor(ctx, this);
   }
 
@@ -158,8 +248,24 @@ export class Game {
     this.audio.ensureStarted();
     if (this.mode === 'title') { this.mode = 'play'; this.audio.bell(); this.say('Night Market Row. Mama Ilo is waving you over — click her to talk.'); return; }
     if (this.mode === 'ending') { this.reset(); this.mode = 'title'; return; }
+    if (this.mapOpen) {
+      const node = mapNodeAt(x, y);
+      if (node && this.visited.includes(node.scene)) this.travelTo(node.scene);
+      else if (node) { this.audio.refusal(); this.say('You have not found that place yet — walk there first, then the map remembers it.'); }
+      else this.mapOpen = false;
+      return;
+    }
+    if (this.achOpen) { this.achOpen = false; return; }
     if (this.journalOpen) { this.journalOpen = false; return; }
     if (this.dialogue) { this.advanceDialogue(x, y); return; }
+    const topBtn = topButtonAt(x, y);
+    if (topBtn) {
+      if (topBtn.id === 'map') { this.mapOpen = true; this.audio.click(); }
+      else if (topBtn.id === 'hint') this.showHint();
+      else if (topBtn.id === 'ach') { this.achOpen = true; this.audio.click(); }
+      else if (topBtn.id === 'journal') { this.journalOpen = true; this.audio.click(); }
+      return;
+    }
 
     const slot = inventorySlotAt(x, y);
     if (slot >= 0 && this.inventory[slot]) {
@@ -207,10 +313,14 @@ export class Game {
     }
     if (down && k === 'm') { this.say(this.audio.toggleMute() ? 'Sound off.' : 'Sound on.'); return; }
     if (this.mode !== 'play') return;
-    if (down && (k === 'j' || k === 'i')) { this.journalOpen = !this.journalOpen; return; }
+    if (down && (k === 'j' || k === 'i')) { this.journalOpen = !this.journalOpen; this.mapOpen = false; this.achOpen = false; return; }
+    if (down && (k === 'n' || k === 'tab')) { this.mapOpen = !this.mapOpen; this.journalOpen = false; this.achOpen = false; this.audio.click(); return; }
+    if (down && k === 't') { this.achOpen = !this.achOpen; this.journalOpen = false; this.mapOpen = false; this.audio.click(); return; }
+    if (down && (k === 'x' || k === '?')) { if (!this.dialogue) this.showHint(); return; }
     if (down && k === 'h') { this.showLabels = !this.showLabels; return; }
     if (down && k === 'escape') {
-      this.journalOpen = false; this.selected = null; this.dialogue = null; return;
+      this.journalOpen = false; this.mapOpen = false; this.achOpen = false;
+      this.selected = null; this.dialogue = null; return;
     }
     if (this.dialogue && down) {
       if (k === ' ' || k === 'enter') this.advanceDialogue(-1, -1);
@@ -282,18 +392,35 @@ export class Game {
       this.give('flag'); this.flags.flagGot = true;
       this.audio.success();
       this.say('Got the green signal flag! Hang it on tram No.9 in the depot.');
+    } else if (id === 'noorPromise') {
+      this.flags.bellPromise = true;
+      this.audio.success();
+      this.startDialogue([
+        ['noor', "A promise, then. Gloves for the quench trough, clapper into the bell, oil and wrench for the gate wheel. Do all three and the song is yours, conductor."],
+        ['wren', "Gloves, clapper, bell, oil, wrench, gate. I\u2019ll ring them home, Noor."],
+      ], [{ id: 'bye', text: 'To work, then. 🔔' }]);
+      this.checkAchievements();
+      this.checkBellReady();
     } else if (id === 'endingDawn') {
       this.finishEnding('dawn');
     } else if (id === 'endingFerry') {
       this.finishEnding('ferry');
+    } else if (id === 'endingFlood') {
+      this.finishEnding('floodgate');
     }
   }
 
   finishEnding(which) {
     this.ending = which;
     this.flags.ended = true;
+    if (which === 'dawn') this.flags.endedDawn = true;
+    if (which === 'ferry') this.flags.endedFerry = true;
+    if (which === 'floodgate') this.flags.endedFlood = true;
     this.mode = 'ending';
-    if (which === 'dawn') this.audio.bell(); else this.audio.splash();
+    if (which === 'dawn') this.audio.bell();
+    else if (which === 'floodgate') { this.audio.bell(); this.audio.splash(); }
+    else this.audio.splash();
+    this.checkAchievements();
   }
 
   examine(spot) {
@@ -313,6 +440,11 @@ export class Game {
       : spot.id === 'valve' && f.valveTurned ? 'valveDone'
       : spot.id === 'sump' && f.pinTaken ? 'sumpDone'
       : spot.id === 'sump' && f.sumpDrained ? 'sumpDrained'
+      : spot.id === 'dawnBell' && f.bellHung ? 'bellHung'
+      : spot.id === 'trough' && f.clapperTaken ? 'troughDone'
+      : spot.id === 'floodgate' && f.floodgateFree ? 'floodgateFree'
+      : spot.id === 'floodgate' && f.floodgateOiled ? 'floodgateOiled'
+      : spot.id === 'channel' && f.floodgateFree ? 'channelOpen'
       : spot.id;
     this.say(EXAMINE[key] || spot.label + '.', 5);
   }
@@ -328,6 +460,10 @@ export class Game {
       'gloves+pin': 'You wipe the silt off the pin with a glove. It gleams, briefly, like it matters. It does.',
       'flag+whistle': 'Flag in one hand, whistle in the other: the full conductor. Yara would approve. Vale would file it.',
       'gloves+rag': 'Gloves and rag: the complete Brinewick cleaning kit. Mama and Yara, united at last.',
+      'clapper+gloves': 'You polish the clapper with a gloved thumb. Forty years of dawns shine back.',
+      'clapper+song': 'Clapper and song: the bell\u2019s heart and the river\u2019s instructions. Noor would nod, once.',
+      'song+whistle': 'You whistle the floodgate song, softly. Somewhere, water changes its mind.',
+      'clapper+whistle': 'Whistle for the tram, clapper for the bell. Brinewick runs on things that sing.',
     };
     this.say(lines[pair] || `The ${ITEMS[a].name.toLowerCase()} and the ${ITEMS[b].name.toLowerCase()} have nothing to say to each other.`);
     this.selected = null;
@@ -343,12 +479,13 @@ export class Game {
       const [scene, x, y] = EXITS[id];
       this.scene = scene; this.player.x = x; this.player.y = y;
       this.player.tx = x; this.player.ty = y;
+      this.markVisited();
       this.audio.splash();
       return;
     }
     // --- using an item on a hotspot
     if (item) {
-      if (this.useItem(item, spot)) return;
+      if (this.useItem(item, spot)) { this.checkAchievements(); return; }
       this.say(`Using the ${ITEMS[item].name.toLowerCase()} on the ${spot.label.toLowerCase()} achieves nothing but confidence.`);
       this.audio.refusal();
       return;
@@ -360,6 +497,7 @@ export class Game {
       case 'sef': this.talkTo('sef'); break;
       case 'vale': this.talkTo('vale'); break;
       case 'yara': this.talkTo('yara'); break;
+      case 'noor': this.talkTo('noor'); break;
       case 'sooty':
         if (f.lanternClean) this.examine(spot);
         else if (this.has('rag')) this.useItem('rag', spot);
@@ -463,6 +601,30 @@ export class Game {
           ['yara', 'You heard the conductor! Thermoses up. Dawn bell, and we all go home.'],
         ], [{ id: 'bye', text: 'Back to work, conductor.' }]);
         break;
+      case 'trough':
+        if (f.clapperTaken) this.examine(spot);
+        else if (this.has('gloves')) this.useItem('gloves', spot);
+        else {
+          this.say(EXAMINE.trough + ' (Oilskin gloves — Yara\u2019s lost-property crate, harbour platform.)', 5.5);
+          this.audio.refusal();
+        }
+        break;
+      case 'dawnBell':
+        if (f.bellHung) {
+          this.audio.bell();
+          this.say('You pull the rope once, gently. The dawn bell speaks — deep, gold, enormous. Noor closes her eyes and smiles. Save the rest for dawn, conductor.', 6);
+        } else if (this.has('clapper')) this.useItem('clapper', spot);
+        else this.say(EXAMINE.dawnBell + ' Noor, just there, knows where it fell.', 5.5);
+        break;
+      case 'floodgate':
+        if (f.floodgateFree) this.examine(spot);
+        else if (f.floodgateOiled && this.has('wrench')) this.useItem('wrench', spot);
+        else if (!f.floodgateOiled && this.has('oil')) this.useItem('oil', spot);
+        else {
+          this.say(EXAMINE.floodgate, 5.5);
+          this.audio.refusal();
+        }
+        break;
       case 'bell':
         this.audio.bell();
         this.say('You ring the ferry bell. Sef, three paces away, applauds politely.');
@@ -473,7 +635,9 @@ export class Game {
         break;
       default: this.examine(spot);
     }
+    this.markVisited(); // tram / tower entries change scene inside the switch
     this.checkTramReady();
+    this.checkAchievements();
   }
 
   useItem(item, spot) {
@@ -558,6 +722,41 @@ export class Game {
       this.checkTramReady();
       return true;
     }
+    if (item === 'gloves' && id === 'trough' && !f.clapperTaken) {
+      f.clapperTaken = true; this.give('clapper');
+      this.audio.splash(); this.audio.pickup();
+      this.say('Gloves on, arm in — steam, black water, and then brass. The dawn bell\u2019s clapper, heavy as a promise. Hang it in the great bell!', 6);
+      return true;
+    }
+    if (item === 'clapper' && (id === 'dawnBell' || id === 'noor') && !f.bellHung) {
+      if (id === 'noor') { this.talkTo('noor'); return true; }
+      f.bellHung = true; this.take('clapper');
+      this.audio.success(); this.audio.bell();
+      this.say('Up the frame steps, strap buckled, clapper hung. The great dawn bell has its heart back. One gentle pull — oh. Oh, that sound.', 6);
+      this.checkBellReady();
+      return true;
+    }
+    if (item === 'oil' && id === 'floodgate' && !f.floodgateOiled) {
+      f.floodgateOiled = true; this.audio.click();
+      this.say('Oil into the floodgate wheel\u2019s rusted hub. It sighs, but hands alone won\u2019t turn it — the heavy wrench now.');
+      return true;
+    }
+    if (item === 'wrench' && id === 'floodgate' && !f.floodgateFree) {
+      if (!f.floodgateOiled) {
+        this.say('The floodgate wheel is rusted solid. Oil first, then wrench — Noor\u2019s rule, Pip\u2019s rule, Brinewick\u2019s rule.');
+        this.audio.refusal();
+        return true;
+      }
+      f.floodgateFree = true;
+      this.audio.success(); this.audio.creak(); this.audio.splash();
+      this.say('The wrench bites, the wheel turns, and the floodgate groans open a hand\u2019s breadth. Water shoulders through the channel. At dawn, the river takes the road.', 6.5);
+      this.checkBellReady();
+      return true;
+    }
+    if (item === 'song' && (id === 'dawnBell' || id === 'noor')) {
+      this.say('Not yet. The song is for the DAWN lever, with No.9 awake and the whole line listening.');
+      return true;
+    }
     if (item === 'whistle') {
       this.audio.whistle();
       this.say('You blow the whistle at the ' + spot.label.toLowerCase() + '. It remains unmoved, but impressed.');
@@ -601,13 +800,19 @@ export class Game {
       return;
     }
     f.leverPulled = true;
-    this.startDialogue([
+    const lines = [
       ['wren', 'Fuse humming. Lantern high. Charter in my pocket, crank in its socket, harbour folk waiting in the rain.'],
       ['wren', 'One pull, and the night route lives. Or… I hand Vale the fuse, keep every rule, and let Sef row me home.'],
-      ['wren', 'Grandmother rang this bell for forty years. I know what she\u2019d do. But it\u2019s my hand on the lever now.'],
-    ], [
+    ];
+    const choices = [
       { id: 'endingDawn', text: '☀ Pull the DAWN lever. Ring the bell. Drive No.9 through the flood.' },
       { id: 'endingFerry', text: '🌙 Hand the fuse to Vale. Keep the rules. Take Sef\u2019s ferry home.' },
-    ]);
+    ];
+    if (f.bellReady) {
+      lines.push(['wren', 'And in my other pocket: Noor\u2019s song. The great bell has its heart back, the floodgate stands ready, and I made a promise. Open slow, open true…']);
+      choices.push({ id: 'endingFlood', text: '🔔 Sing the floodgate song. Ring the dawn bell, open the gate, ride the flood home.' });
+    }
+    lines.push(['wren', 'Grandmother rang this bell for forty years. I know what she\u2019d do. But it\u2019s my hand on the lever now.']);
+    this.startDialogue(lines, choices);
   }
 }

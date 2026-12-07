@@ -1,4 +1,4 @@
-// paint.js — the painted backgrounds of Brinewick. Eight layered scenes
+// paint.js — the painted backgrounds of Brinewick. Nine layered scenes
 // drawn fresh each frame: gradient skies, silhouetted rooftops, lit
 // windows, lantern strings, flooded streets with reflections, and rain.
 
@@ -607,6 +607,20 @@ function paintCanal(ctx, t, flags) {
   ctx.quadraticCurveTo(506, 350, 506, 388); ctx.closePath(); ctx.fill();
   ctx.fillRect(462, 386, 48, 7);
   ctx.beginPath(); ctx.arc(486, 400, 6, 0, Math.PI * 2); ctx.fill();
+  // gate arch to the bellfounder's yard, centre back over the far bank
+  ctx.fillStyle = '#0e2c3c'; ctx.fillRect(572, 252, 136, 132);
+  ctx.strokeStyle = '#c9862e'; ctx.lineWidth = 3; ctx.strokeRect(572, 252, 136, 132);
+  ctx.fillStyle = '#f7c873'; ctx.fillRect(596, 282, 88, 102);
+  glow(ctx, 640, 330, 80, '255,170,80', 0.4);
+  // a small bell silhouette hanging in the arch
+  ctx.fillStyle = '#7a4a1e';
+  ctx.beginPath();
+  ctx.moveTo(618, 336); ctx.quadraticCurveTo(618, 300, 640, 294);
+  ctx.quadraticCurveTo(662, 300, 662, 336); ctx.closePath(); ctx.fill();
+  ctx.fillRect(614, 334, 52, 7);
+  ctx.beginPath(); ctx.arc(640, 348, 6, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#f3e3bc'; ctx.font = 'bold 15px Georgia, serif'; ctx.textAlign = 'center';
+  ctx.fillText('BELLFOUNDER →', 640, 240); ctx.textAlign = 'left';
   signBoard(ctx, 356, 252, 210, 'FERRY STEPS', 'ring · wait · mind the tide');
   lanternString(ctx, 16, 150, 520, 118, 58, 6, t, 97);
   barrel(ctx, 150, 540); crate(ctx, 196, 516, 58, 46, 'FISH');
@@ -1131,6 +1145,165 @@ function paintPump(ctx, t, flags) {
   vignette(ctx);
 }
 
+function paintYard(ctx, t, flags) {
+  // Noor's bellfounder's yard: forge glow, the silent dawn bell in its
+  // timber frame, a steaming quench trough, and the floodgate to the east.
+  sky(ctx, '#0a2436', '#14404e', '#2a5a52', 0.18);
+  moonAndStars(ctx, t, 41);
+  rooftopRow(ctx, 322, '#0d2c3c', 43, 100, 200);
+  litWindows(ctx, 53, 180, 300, 32, '255,176,102');
+  floodedGround(ctx, 472, t, '#17323a');
+  // foundry shed, left: open front, forge fire breathing inside
+  ctx.fillStyle = '#33231a'; ctx.fillRect(44, 300, 276, 180);
+  for (let i = 0; i < 7; i++) { // pitched tile roof
+    ctx.fillStyle = i % 2 ? '#8c3b2e' : '#a84a38';
+    ctx.beginPath();
+    ctx.moveTo(28 + i * 44, 302); ctx.lineTo(72 + i * 44, 302);
+    ctx.lineTo(58 + i * 44, 258); ctx.lineTo(44 + i * 44, 258); ctx.closePath(); ctx.fill();
+  }
+  const fire = 0.82 + Math.sin(t * 5.7) * 0.18;
+  glow(ctx, 182, 392, 190, '255,150,70', 0.5 * fire);
+  ctx.fillStyle = '#f7c873'; ctx.fillRect(68, 330, 228, 118); // lit foundry mouth
+  ctx.fillStyle = '#1c1410'; ctx.fillRect(116, 372, 132, 76); // forge hearth
+  ctx.fillStyle = `rgba(255,${138 + Math.floor(fire * 44)},58,0.96)`;
+  ctx.fillRect(128, 384, 108, 54);
+  ctx.fillStyle = '#7a2e14';
+  for (let i = 0; i < 5; i++) ctx.fillRect(136 + i * 20, 412 - (i % 2) * 14, 13, 26);
+  // sparks rising from the hearth
+  for (let i = 0; i < 12; i++) {
+    const u = (t * 0.34 + i / 12) % 1;
+    ctx.fillStyle = `rgba(255,196,110,${0.85 * (1 - u)})`;
+    ctx.fillRect(140 + ((i * 37) % 90) + Math.sin(t * 3 + i) * 6, 384 - u * 96, 3, 3);
+  }
+  // chimney with drifting smoke
+  ctx.fillStyle = '#4a3220'; ctx.fillRect(252, 176, 34, 96);
+  for (let i = 0; i < 5; i++) {
+    const u = (t * 0.16 + i / 5) % 1;
+    ctx.fillStyle = `rgba(200,214,218,${0.20 * (1 - u)})`;
+    ctx.beginPath();
+    ctx.ellipse(269 + u * 60, 168 - u * 74, 14 + u * 30, 9 + u * 16, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  signBoard(ctx, 66, 206, 232, 'NOOR & DAUGHTER', 'bells cast · mended · rung');
+  // bell moulds and clay cores, centre-left
+  for (const [mx, s, col] of [[368, 1, '#a87e52'], [436, 0.8, '#966e42'], [492, 0.62, '#b07a4a']]) {
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.moveTo(mx - 34 * s, 448); ctx.quadraticCurveTo(mx - 30 * s, 372 * s + 76, mx, 356 * s + 92);
+    ctx.quadraticCurveTo(mx + 30 * s, 372 * s + 76, mx + 34 * s, 448);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(40,24,12,0.7)'; ctx.lineWidth = 2.4; ctx.stroke();
+    ctx.fillStyle = '#f0e2c0'; ctx.font = 'bold 11px Georgia, serif'; ctx.textAlign = 'center';
+    ctx.fillText(s === 1 ? 'HARBOUR·9' : s > 0.7 ? 'MARKET' : 'FOR WREN', mx, 428);
+    ctx.textAlign = 'left';
+  }
+  // quench trough, steaming, clapper glinting until fished out
+  ctx.fillStyle = '#39434c'; ctx.fillRect(392, 492, 232, 44);
+  ctx.fillStyle = '#57636e'; ctx.fillRect(392, 492, 232, 10);
+  ctx.fillStyle = '#1d4a5c'; ctx.fillRect(402, 496, 212, 8);
+  for (let i = 0; i < 8; i++) {
+    const u = (t * 0.42 + i / 8) % 1;
+    ctx.fillStyle = `rgba(230,242,245,${0.34 * (1 - u)})`;
+    ctx.beginPath();
+    ctx.ellipse(430 + i * 24 + Math.sin(t * 2 + i * 1.6) * 7, 492 - u * 66, 11 + u * 17, 8 + u * 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  if (!flags.clapperTaken) {
+    const glint = 0.6 + Math.sin(t * 4.2) * 0.4;
+    glow(ctx, 508, 500, 42, '255,214,120', 0.65 * glint);
+    ctx.fillStyle = '#c9862e';
+    ctx.beginPath(); ctx.ellipse(508, 500, 13, 6, 0.3, 0, Math.PI * 2); ctx.fill();
+  }
+  // the great dawn bell in its timber A-frame, centre-right
+  ctx.strokeStyle = '#2b1d12'; ctx.lineWidth = 16; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(748, 478); ctx.lineTo(812, 212); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(984, 478); ctx.lineTo(920, 212); ctx.stroke();
+  ctx.lineWidth = 13;
+  ctx.beginPath(); ctx.moveTo(768, 218); ctx.lineTo(964, 218); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(760, 392); ctx.lineTo(972, 392); ctx.stroke();
+  const sway = flags.bellHung ? Math.sin(t * 1.1) * 0.018 : 0;
+  ctx.save(); ctx.translate(866, 224); ctx.rotate(sway);
+  if (flags.bellHung) glow(ctx, 0, 118, 170, '255,205,120', 0.42);
+  const bellGrad = ctx.createLinearGradient(-96, 0, 96, 0);
+  bellGrad.addColorStop(0, '#6e5a26'); bellGrad.addColorStop(0.38, flags.bellHung ? '#e8b64c' : '#b8923e');
+  bellGrad.addColorStop(0.62, '#8a6f30'); bellGrad.addColorStop(1, '#57451e');
+  ctx.fillStyle = bellGrad;
+  ctx.beginPath();
+  ctx.moveTo(-34, 6); ctx.quadraticCurveTo(-58, 66, -66, 148);
+  ctx.quadraticCurveTo(-70, 188, -96, 206); ctx.lineTo(96, 206);
+  ctx.quadraticCurveTo(70, 188, 66, 148);
+  ctx.quadraticCurveTo(58, 66, 34, 6); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(60,42,14,0.8)'; ctx.lineWidth = 3.4; ctx.stroke();
+  ctx.fillStyle = 'rgba(255,240,200,0.35)'; ctx.fillRect(-52, 40, 13, 140); // sheen
+  ctx.strokeStyle = 'rgba(90,64,20,0.75)'; ctx.lineWidth = 4;
+  for (const ry of [74, 128, 182]) {
+    ctx.beginPath(); ctx.moveTo(-64 + (ry - 74) * 0.16, ry);
+    ctx.quadraticCurveTo(0, ry + 13, 64 - (ry - 74) * 0.16, ry); ctx.stroke();
+  }
+  ctx.fillStyle = '#4a3410'; ctx.font = 'bold 19px Georgia, serif'; ctx.textAlign = 'center';
+  ctx.fillText('DAWN · No 9', 0, 112); ctx.textAlign = 'left';
+  if (flags.bellHung) { // the brass clapper, home again
+    ctx.strokeStyle = '#39434c'; ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.moveTo(0, 150); ctx.lineTo(0, 216); ctx.stroke();
+    ctx.fillStyle = '#c9862e';
+    ctx.beginPath(); ctx.arc(0, 226, 17, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#e8b64c';
+    ctx.beginPath(); ctx.arc(-5, 220, 6, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+  // bell-rope from the frame, coiled at its foot
+  ctx.strokeStyle = '#c8a878'; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.moveTo(940, 224); ctx.quadraticCurveTo(954, 360, 706, 498); ctx.stroke();
+  for (let i = 0; i < 3; i++) {
+    ctx.beginPath(); ctx.ellipse(708, 516 - i * 9, 44 - i * 9, 11, 0, 0, Math.PI * 2); ctx.stroke();
+  }
+  // floodgate and channel, east: stone gate, great wheel, waiting water
+  ctx.fillStyle = '#22404e'; ctx.fillRect(1006, 452, 274, 114); // channel bed
+  if (flags.floodgateFree) { // water shouldering through
+    const wg = ctx.createLinearGradient(0, 470, 0, 566);
+    wg.addColorStop(0, '#25606a'); wg.addColorStop(1, '#123a4a');
+    ctx.fillStyle = wg; ctx.fillRect(1006, 472, 274, 94);
+    for (let i = 0; i < 16; i++) {
+      const x = 1014 + ((i * 53 + t * 130) % 252), y = 484 + (i % 5) * 17;
+      ctx.fillStyle = `rgba(220,242,248,${0.35 + (i % 3) * 0.14})`;
+      ctx.fillRect(x, y, 30, 3.4);
+    }
+  } else {
+    ctx.fillStyle = 'rgba(140,190,200,0.16)';
+    for (let i = 0; i < 8; i++) ctx.fillRect(1024 + i * 30, 528 + (i % 3) * 12, 20, 2.6);
+  }
+  ctx.fillStyle = '#2c4a56'; ctx.fillRect(1036, 300, 188, 176); // gate housing
+  ctx.strokeStyle = 'rgba(10,26,34,0.6)'; ctx.lineWidth = 2;
+  for (let y = 330; y < 476; y += 30) {
+    ctx.beginPath(); ctx.moveTo(1036, y); ctx.lineTo(1224, y); ctx.stroke();
+  }
+  ctx.fillStyle = flags.floodgateFree ? '#3d6474' : '#4a3220'; // gate leaf, raised when free
+  ctx.fillRect(1064, flags.floodgateFree ? 318 : 392, 132, 84);
+  ctx.strokeStyle = '#2b1d12'; ctx.lineWidth = 4;
+  ctx.strokeRect(1064, flags.floodgateFree ? 318 : 392, 132, 84);
+  const wheelA = flags.floodgateFree ? 0.8 : flags.floodgateOiled ? 0.24 : 0;
+  glow(ctx, 1130, 402, 84, '255,190,110', flags.floodgateFree ? 0.42 : 0.24);
+  ctx.strokeStyle = flags.floodgateFree ? '#3d9a6e' : '#8c4a34'; ctx.lineWidth = 11;
+  ctx.beginPath(); ctx.arc(1130, 402, 54, 0, Math.PI * 2); ctx.stroke();
+  ctx.lineWidth = 8; ctx.lineCap = 'round';
+  for (let i = 0; i < 4; i++) {
+    const a = wheelA + i * Math.PI / 2 + 0.4;
+    ctx.beginPath(); ctx.moveTo(1130, 402);
+    ctx.lineTo(1130 + Math.cos(a) * 52, 402 + Math.sin(a) * 52); ctx.stroke();
+  }
+  ctx.fillStyle = '#39434c';
+  ctx.beginPath(); ctx.arc(1130, 402, 13, 0, Math.PI * 2); ctx.fill();
+  signBoard(ctx, 1032, 228, 196, 'FLOODGATE', flags.floodgateFree ? 'free · river, take the road' : 'oil, then wrench');
+  signBoard(ctx, 492, 214, 252, 'BELLFOUNDER YARD', 'the dawn bell sleeps here');
+  lanternString(ctx, 330, 150, 760, 116, 52, 6, t, 107);
+  lantern(ctx, 700, 330, 15, '#ffd98a', t, 8);
+  crate(ctx, 648, 506, 58, 46, 'BRONZE'); barrel(ctx, 352, 534);
+  ctx.fillStyle = '#f3e3bc'; ctx.font = 'bold 15px Georgia, serif'; ctx.textAlign = 'center';
+  ctx.fillText('← CANAL STEPS', 74, 366); ctx.textAlign = 'left';
+  rain(ctx, t, 0.75);
+  vignette(ctx);
+}
+
 const PAINTERS = {
   market: paintMarket,
   depot: paintDepot,
@@ -1140,6 +1313,7 @@ const PAINTERS = {
   tram: paintTramInterior,
   harbour: paintHarbour,
   pump: paintPump,
+  yard: paintYard,
 };
 
 export function paintScene(ctx, sceneId, t, flags) {

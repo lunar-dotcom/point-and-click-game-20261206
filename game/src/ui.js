@@ -1,8 +1,9 @@
-// ui.js — everything drawn over the painted scenes: title bar, objective,
-// inventory strip with hand-drawn item icons, dialogue box with portraits,
-// journal overlay, title and ending screens, and the smart cursor.
+// ui.js — everything drawn over the painted scenes: title bar with map /
+// hint / achievements buttons, objective, inventory strip with hand-drawn
+// item icons, dialogue box with portraits, journal, fast-travel map and
+// achievements overlays, title and ending screens, and the smart cursor.
 
-import { ITEMS, TITLE, SUBTITLE, SCENE_NAMES, OBJECTIVES } from './story.js';
+import { ITEMS, TITLE, SUBTITLE, SCENE_NAMES, OBJECTIVES, ACHIEVEMENTS } from './story.js';
 import { drawPortrait, drawWren, drawNpc } from './actors.js';
 import { paintScene, paintTramSide, paintSky, paintRain, paintGlow, VIEW_W, VIEW_H, SCENE_TOP, SCENE_BOTTOM } from './paint.js';
 
@@ -15,6 +16,7 @@ const SLOT_LABELS = {
   token: 'Ferry token', fuse: 'Fuse coil', wrench: 'Wrench', key: 'Copper key',
   oil: 'Oil can', lantern: 'Lantern', stub: 'Charter stub', crank: 'Tram crank',
   gloves: 'Gloves', pin: 'Points pin', flag: 'Green flag',
+  clapper: 'Bell clapper', song: 'Song sheet',
 };
 
 export function wrapText(ctx, text, maxWidth) {
@@ -155,13 +157,53 @@ export function drawItemIcon(ctx, id, cx, cy, s = 1) {
       ctx.quadraticCurveTo(6, -23, 20, -13); ctx.lineTo(8, -12);
       ctx.quadraticCurveTo(-2, -14, -10, -12); ctx.closePath(); ctx.fill();
       break;
+    case 'clapper':
+      paintGlow(ctx, 0, 2, 32, '255,205,120', 0.45);
+      ctx.strokeStyle = '#39434c'; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(0, -22); ctx.lineTo(0, -2); ctx.stroke();
+      ctx.fillStyle = item.color;
+      ctx.beginPath(); ctx.arc(0, 8, 15, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#e8b64c';
+      ctx.beginPath(); ctx.arc(-5, 2, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#7a4a1e'; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.arc(0, 8, 15, 0, Math.PI * 2); ctx.stroke();
+      break;
+    case 'song':
+      ctx.save(); ctx.rotate(0.1);
+      ctx.fillStyle = item.color; ctx.fillRect(-15, -19, 30, 38);
+      ctx.strokeStyle = '#8a6a44'; ctx.lineWidth = 2; ctx.strokeRect(-15, -19, 30, 38);
+      ctx.strokeStyle = '#33241a'; ctx.lineWidth = 1.8;
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath(); ctx.moveTo(-10, -9 + i * 9);
+        ctx.quadraticCurveTo(0, -13 + i * 9, 10, -9 + i * 9); ctx.stroke();
+      }
+      ctx.fillStyle = '#a83a2c'; ctx.font = 'bold 13px Georgia, serif'; ctx.textAlign = 'center';
+      ctx.fillText('♪', 0, 16);
+      ctx.restore(); ctx.textAlign = 'left';
+      break;
   }
   ctx.restore();
 }
 
 export function currentObjective(flags) {
-  for (const o of OBJECTIVES) if (!flags[o.flag]) return o;
+  for (const o of OBJECTIVES) {
+    if (flags[o.flag]) continue;
+    // The secret bell arc never blocks the main objective once No.9 wakes.
+    if (o.optional && flags.tramReady) continue;
+    return o;
+  }
   return null;
+}
+
+// Clickable pills in the title bar: map, hint, achievements, journal.
+export const TOP_BUTTONS = [
+  { id:'map',  label:'🗺 Map [N]',       x:842,  y:7, w:104, h:26 },
+  { id:'hint', label:'💡 Hint [X]',      x:952,  y:7, w:104, h:26 },
+  { id:'ach',  label:'🏆 Trophies [T]',  x:1062, y:7, w:132, h:26 },
+  { id:'journal', label:'📓 [J]',        x:1200, y:7, w:62,  h:26 },
+];
+export function topButtonAt(x, y) {
+  return TOP_BUTTONS.find(b => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) || null;
 }
 
 export function drawTopBar(ctx, game) {
@@ -173,13 +215,27 @@ export function drawTopBar(ctx, game) {
   ctx.font = 'italic 16px Georgia, serif'; ctx.fillStyle = 'rgba(243,227,188,0.75)';
   ctx.fillText(SUBTITLE, 196, 36);
   ctx.font = 'bold 17px Georgia, serif'; ctx.fillStyle = '#ffd98a'; ctx.textAlign = 'center';
-  ctx.fillText(SCENE_NAMES[game.scene], 640, 35);
+  ctx.fillText(SCENE_NAMES[game.scene], 512, 35);
+  // map / hint / trophies / journal pills, plus mute + hotspot keys
+  for (const b of TOP_BUTTONS) {
+    const hovered = game.mouse.x >= b.x && game.mouse.x <= b.x + b.w &&
+                    game.mouse.y >= b.y && game.mouse.y <= b.y + b.h;
+    ctx.fillStyle = hovered ? 'rgba(232,182,76,0.38)' : 'rgba(28,66,80,0.95)';
+    ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 8); ctx.fill();
+    ctx.strokeStyle = 'rgba(232,182,76,0.75)'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 8); ctx.stroke();
+    ctx.fillStyle = '#ffe9b0'; ctx.font = 'bold 14.5px Georgia, serif'; ctx.textAlign = 'center';
+    ctx.fillText(b.label, b.x + b.w / 2, b.y + 18);
+  }
   ctx.textAlign = 'right';
-  ctx.font = '15px Georgia, serif'; ctx.fillStyle = 'rgba(243,227,188,0.85)';
+  ctx.font = '14.5px Georgia, serif'; ctx.fillStyle = 'rgba(243,227,188,0.85)';
+  ctx.fillText((game.audio.muted ? '🔇 M' : '🔊 M') + ' · H labels', 830, 25);
   const obj = currentObjective(game.flags);
-  ctx.fillText('📓 Journal [J]    ' + (game.audio.muted ? '🔇 [M]' : '🔊 [M]') + '    Hotspots [H]', 1256, 24);
   ctx.font = 'italic 14.5px Georgia, serif'; ctx.fillStyle = '#9fd8d2';
-  if (obj && !game.ending) ctx.fillText('Objective: ' + obj.text, 1256, 45);
+  if (obj && !game.ending) {
+    const text = 'Objective: ' + obj.text;
+    ctx.fillText(text.length > 108 ? text.slice(0, 107) + '…' : text, 1256, 47);
+  }
   ctx.textAlign = 'left';
 }
 
@@ -224,7 +280,7 @@ export function inventorySlotAt(x, y) {
 const SPEAKER_NAMES = {
   wren: 'WREN · apprentice conductor', mama: 'MAMA ILO · noodle stall',
   pip: 'PIP · repair cart', sef: 'OLD SEF · ferryman', vale: 'INSPECTOR VALE',
-  yara: 'YARA · harbour signal-keeper',
+  yara: 'YARA · harbour signal-keeper', noor: 'NOOR · bellfounder',
 };
 
 export function dialogueBox(d) {
@@ -268,29 +324,138 @@ export function drawDialogue(ctx, game) {
 export function drawJournal(ctx, game) {
   if (!game.journalOpen) return;
   ctx.fillStyle = 'rgba(3,12,18,0.72)'; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-  panel(ctx, 290, 92, 700, 536, 'rgba(246,236,212,0.98)');
+  panel(ctx, 290, 66, 700, 588, 'rgba(246,236,212,0.98)');
   ctx.fillStyle = '#33241a'; ctx.font = 'bold 30px Georgia, serif'; ctx.textAlign = 'center';
-  ctx.fillText("Wren's Journal", 640, 148);
+  ctx.fillText("Wren's Journal", 640, 120);
   ctx.font = 'italic 16px Georgia, serif'; ctx.fillStyle = '#6e5238';
-  ctx.fillText('the night the flood came, and tram No.9 would not start', 640, 176);
+  ctx.fillText('the night the flood came, and tram No.9 would not start', 640, 148);
   ctx.textAlign = 'left';
-  let y = 214;
+  let y = 184;
   for (const o of OBJECTIVES) {
     const done = !!game.flags[o.flag];
-    ctx.font = '18px Georgia, serif';
+    ctx.font = '17.5px Georgia, serif';
     ctx.fillStyle = done ? '#3d7a4e' : '#33241a';
     ctx.fillText(done ? '☑' : '☐', 336, y);
     ctx.fillStyle = done ? 'rgba(51,36,26,0.55)' : '#33241a';
-    wrapText(ctx, o.text, 580).forEach((l, i) => ctx.fillText(l, 368, y + i * 22));
-    y += 22 * Math.max(1, wrapText(ctx, o.text, 580).length) + 9;
+    wrapText(ctx, o.text, 580).forEach((l, i) => ctx.fillText(l, 368, y + i * 21));
+    y += 21 * Math.max(1, wrapText(ctx, o.text, 580).length) + 8;
   }
   ctx.fillStyle = '#6e5238'; ctx.font = 'italic 15px Georgia, serif'; ctx.textAlign = 'center';
-  ctx.fillText('click or press J / Esc to close', 640, 606);
+  ctx.fillText(`🏆 Achievements ${game.achievements.length}/${ACHIEVEMENTS.length} [T]   ·   🗺 Map [N]   ·   💡 Hint [X]`, 640, 618);
+  ctx.fillText('click or press J / Esc to close', 640, 642);
+  ctx.textAlign = 'left';
+}
+
+// Fast-travel map (N): every place Wren has found, one click to walk there.
+export const MAP_NODES = [
+  { scene:'cart',    label:"Pip's Repair Cart", x:300,  y:302 },
+  { scene:'market',  label:'Night Market Row',  x:520,  y:372 },
+  { scene:'depot',   label:'Tram Depot',        x:520,  y:252 },
+  { scene:'tower',   label:'Signal Tower',      x:700,  y:216 },
+  { scene:'tram',    label:'Inside Tram No.9',  x:700,  y:306 },
+  { scene:'canal',   label:'Canal Steps',       x:760,  y:414 },
+  { scene:'yard',    label:"Bellfounder's Yard",x:760,  y:514 },
+  { scene:'harbour', label:'Harbour Platform',  x:990,  y:414 },
+  { scene:'pump',    label:'Pump House No.2',   x:990,  y:514 },
+];
+const MAP_LINKS = [
+  ['cart','market'], ['market','depot'], ['depot','tower'], ['depot','tram'],
+  ['market','canal'], ['canal','yard'], ['canal','harbour'], ['harbour','pump'],
+];
+export function mapNodeAt(x, y) {
+  return MAP_NODES.find(n => Math.hypot(n.x - x, n.y - y) <= 44) || null;
+}
+
+export function drawMap(ctx, game) {
+  if (!game.mapOpen) return;
+  ctx.fillStyle = 'rgba(3,12,18,0.78)'; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  panel(ctx, 170, 84, 940, 552, 'rgba(10,34,46,0.97)');
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffd98a'; ctx.font = 'bold 32px Georgia, serif';
+  ctx.fillText('🗺  Brinewick by Night — Map & Fast Travel', 640, 138);
+  ctx.font = 'italic 16px Georgia, serif'; ctx.fillStyle = 'rgba(243,227,188,0.8)';
+  ctx.fillText('click a place you have found to walk there at once · N / Esc closes', 640, 166);
+  // canal ribbon under the route
+  ctx.strokeStyle = 'rgba(77,138,148,0.55)'; ctx.lineWidth = 26; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(240, 452);
+  ctx.quadraticCurveTo(640, 392, 1060, 460); ctx.stroke();
+  ctx.strokeStyle = 'rgba(168,58,44,0.9)'; ctx.lineWidth = 4; ctx.setLineDash([10, 7]);
+  for (const [a, b] of MAP_LINKS) {
+    const na = MAP_NODES.find(n => n.scene === a), nb = MAP_NODES.find(n => n.scene === b);
+    ctx.beginPath(); ctx.moveTo(na.x, na.y); ctx.lineTo(nb.x, nb.y); ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  for (const n of MAP_NODES) {
+    const found = game.visited.includes(n.scene);
+    const here = game.scene === n.scene;
+    const hovered = found && Math.hypot(n.x - game.mouse.x, n.y - game.mouse.y) <= 44;
+    if (here) paintGlow(ctx, n.x, n.y, 62, '255,205,120', 0.55);
+    ctx.fillStyle = here ? '#e8b64c' : found ? (hovered ? '#2e6b6e' : '#1d4a5c') : 'rgba(24,44,56,0.9)';
+    ctx.beginPath(); ctx.arc(n.x, n.y, here ? 27 : 23, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = here ? '#ffe9b0' : 'rgba(232,182,76,0.8)'; ctx.lineWidth = here ? 3.4 : 2.2;
+    ctx.beginPath(); ctx.arc(n.x, n.y, here ? 27 : 23, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = here ? '#33241a' : '#f3e3bc';
+    ctx.font = 'bold 19px Georgia, serif';
+    ctx.fillText(found ? (here ? '★' : '●') : '?', n.x, n.y + 7);
+    ctx.font = 'bold 15.5px Georgia, serif';
+    ctx.fillStyle = found ? '#ffe9b0' : 'rgba(243,227,188,0.45)';
+    ctx.fillText(found ? n.label : 'not found yet', n.x, n.y + 46);
+    if (here) {
+      ctx.font = 'italic 13.5px Georgia, serif'; ctx.fillStyle = '#9fd8d2';
+      ctx.fillText('you are here', n.x, n.y - 38);
+    }
+  }
+  ctx.font = 'italic 15px Georgia, serif'; ctx.fillStyle = 'rgba(243,227,188,0.75)';
+  ctx.fillText(`places found: ${game.visited.length} / ${MAP_NODES.length} — find all nine for an achievement`, 640, 612);
+  ctx.textAlign = 'left';
+}
+
+// Achievements tracker (T): locked ones stay mysterious but named.
+export function drawAchievements(ctx, game) {
+  if (!game.achOpen) return;
+  ctx.fillStyle = 'rgba(3,12,18,0.78)'; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  panel(ctx, 240, 66, 800, 588, 'rgba(10,34,46,0.97)');
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffd98a'; ctx.font = 'bold 32px Georgia, serif';
+  ctx.fillText(`🏆  Achievements — ${game.achievements.length} / ${ACHIEVEMENTS.length}`, 640, 120);
+  ctx.font = 'italic 15.5px Georgia, serif'; ctx.fillStyle = 'rgba(243,227,188,0.8)';
+  ctx.fillText('earned by playing the night well · T / Esc closes', 640, 146);
+  ctx.textAlign = 'left';
+  ACHIEVEMENTS.forEach((a, i) => {
+    const col = i % 2, row = Math.floor(i / 2);
+    const x = 282 + col * 392, y = 172 + row * 58;
+    const got = game.achievements.includes(a.id);
+    ctx.fillStyle = got ? 'rgba(61,122,78,0.35)' : 'rgba(20,44,56,0.85)';
+    ctx.beginPath(); ctx.roundRect(x, y, 376, 50, 9); ctx.fill();
+    ctx.strokeStyle = got ? 'rgba(159,232,192,0.8)' : 'rgba(232,182,76,0.35)'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.roundRect(x, y, 376, 50, 9); ctx.stroke();
+    ctx.font = '21px Georgia, serif';
+    ctx.fillText(got ? '🏆' : '🔒', x + 12, y + 33);
+    ctx.fillStyle = got ? '#ffe9b0' : 'rgba(243,227,188,0.55)';
+    ctx.font = 'bold 15.5px Georgia, serif';
+    ctx.fillText(a.title, x + 48, y + 22);
+    ctx.font = 'italic 13px Georgia, serif';
+    ctx.fillStyle = got ? 'rgba(246,236,212,0.85)' : 'rgba(243,227,188,0.4)';
+    const desc = a.desc.length > 52 ? a.desc.slice(0, 51) + '…' : a.desc;
+    ctx.fillText(desc, x + 48, y + 41);
+  });
+}
+
+// Small banner when an achievement unlocks, top-right under the title bar.
+export function drawAchToast(ctx, game) {
+  if (!game.achToast || game.time > game.achToast.until) return;
+  const text = '🏆 Achievement: ' + game.achToast.title;
+  ctx.font = 'bold 17px Georgia, serif';
+  const w = ctx.measureText(text).width + 40;
+  panel(ctx, VIEW_W - w - 18, 64, w, 44, 'rgba(24,58,40,0.95)');
+  ctx.fillStyle = '#ffe9b0'; ctx.textAlign = 'center';
+  ctx.fillText(text, VIEW_W - w / 2 - 18, 92);
   ctx.textAlign = 'left';
 }
 
 export function drawHotspotHints(ctx, game) {
   const spots = game.hotspots();
+  const placed = []; // label rects already drawn, for de-overlapping
   for (const h of spots) {
     const hovered = game.hover === h;
     if (!hovered && !game.showLabels) continue;
@@ -305,7 +470,16 @@ export function drawHotspotHints(ctx, game) {
     ctx.font = 'bold 16px Georgia, serif';
     const tw = ctx.measureText(label).width + 22;
     const lx = Math.min(Math.max(x + w / 2 - tw / 2, 8), VIEW_W - tw - 8);
-    const ly = Math.max(y - 38, SCENE_TOP + 6);
+    let ly = Math.max(y - 38, SCENE_TOP + 6);
+    if (game.dialogue) ly = Math.min(ly, 424); // stay clear of the dialogue box
+    // nudge labels up until they no longer cover an earlier label
+    let guard = 0;
+    while (guard++ < 6 && placed.some(p =>
+      lx < p.x + p.w && lx + tw > p.x && ly < p.y + 30 && ly + 30 > p.y)) {
+      ly -= 34;
+      if (ly < SCENE_TOP + 6) { ly = SCENE_TOP + 6; break; }
+    }
+    placed.push({ x: lx, y: ly, w: tw });
     ctx.fillStyle = 'rgba(7,24,34,0.92)';
     ctx.beginPath(); ctx.roundRect(lx, ly, tw, 30, 8); ctx.fill();
     ctx.strokeStyle = 'rgba(232,182,76,0.8)'; ctx.lineWidth = 1.6;
@@ -364,36 +538,48 @@ export function drawTitle(ctx, game, t) {
   const intro = [
     'The flood is rising, the harbour folk are stranded, and tram No.9',
     'will not start. You are Wren, apprentice conductor. One night,',
-    'eight places, five neighbours, and a dawn bell to ring.',
+    'nine places, six neighbours, three endings — and a dawn bell to ring.',
   ];
   intro.forEach((l, i) => ctx.fillText(l, 640, 300 + i * 27));
   const pulse = 0.75 + Math.sin(t * 3.2) * 0.25;
   ctx.fillStyle = `rgba(255,217,138,${pulse})`; ctx.font = 'bold 23px Georgia, serif';
   ctx.fillText('▶  Click or press Enter to begin', 640, 402);
   ctx.font = '15.5px Georgia, serif'; ctx.fillStyle = 'rgba(243,227,188,0.8)';
-  ctx.fillText('Mouse: walk & use · Right-click: examine · WASD/arrows: walk · E: interact · H: hotspots · J: journal · M: mute', 640, 478);
+  ctx.fillText('Mouse: walk & use · Right-click: examine · E: interact · H: hotspots · J: journal · N: map · X: hint · T: trophies · M: mute', 640, 478);
   ctx.textAlign = 'left';
 }
 
 export function drawEnding(ctx, game, t) {
   const dawn = game.ending === 'dawn';
-  paintSky(ctx, dawn ? '#274b5e' : '#0a2233', dawn ? '#7a6a52' : '#123a4a', dawn ? '#c98a52' : '#1a4a52', dawn ? 1 : 0.15);
-  paintScene(ctx, 'depot', t, { ...game.flags, tramLit: dawn });
-  if (dawn) { // sun breaking over the shed
+  const flood = game.ending === 'floodgate';
+  paintSky(ctx, dawn || flood ? '#274b5e' : '#0a2233', dawn || flood ? '#7a6a52' : '#123a4a', dawn || flood ? '#c98a52' : '#1a4a52', dawn || flood ? 1 : 0.15);
+  paintScene(ctx, flood ? 'yard' : 'depot', t, { ...game.flags, tramLit: dawn || flood });
+  if (dawn || flood) { // sun breaking over the shed / the bell frame
     paintGlow(ctx, 1040, 300, 340, '255,190,110', 0.65);
     ctx.fillStyle = '#ffe9b0';
     ctx.beginPath(); ctx.arc(1040, 300, 34, 0, Math.PI * 2); ctx.fill();
   }
   ctx.fillStyle = 'rgba(4,16,24,0.45)'; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   if (dawn) paintTramSide(ctx, 310, 330, 660, t, true);
-  drawWren(ctx, dawn ? 240 : 1060, 556, 1.35, dawn ? 1 : -1, 0.2, true, t);
-  if (!dawn) drawNpc(ctx, 'sef', 880, 540, 1.25, 1, t);
+  if (flood) drawNpc(ctx, 'noor', 330, 552, 1.3, 1, t);
+  drawWren(ctx, dawn || flood ? 240 : 1060, 556, 1.35, dawn || flood ? 1 : -1, 0.2, true, t);
+  if (!dawn && !flood) drawNpc(ctx, 'sef', 880, 540, 1.25, 1, t);
   ctx.textAlign = 'center';
   panel(ctx, 240, 66, 800, 322, 'rgba(7,24,34,0.94)');
   ctx.fillStyle = '#ffd98a'; ctx.font = 'bold 40px Georgia, serif';
-  ctx.fillText(dawn ? '☀ Ending: The Dawn Bell' : '🌙 Ending: The Ferryman\u2019s Price', 640, 128);
+  ctx.fillText(flood ? '🔔 Secret Ending: Ring Them Home'
+    : dawn ? '☀ Ending: The Dawn Bell' : '🌙 Ending: The Ferryman\u2019s Price', 640, 128);
   ctx.fillStyle = '#f6ecd4'; ctx.font = '20px Georgia, serif';
-  const lines = dawn ? [
+  const lines = flood ? [
+    'You sing Noor\u2019s song and pull. Across Brinewick the great',
+    'dawn bell answers — market, canal, harbour, every signal-keeper',
+    'waking at once — and the floodgate opens with a roar. The river',
+    'takes the road, the water drops off the tramway, and No.9 rides',
+    'the shining current home, lantern high, green flag flying,',
+    'bell ringing her in like a ship. Noor laughs. Yara waves.',
+    'Vale salutes. His mother finishes the scarf.',
+    'Grandmother rang that bell for forty years. Tonight, so did you.',
+  ] : dawn ? [
     'The DAWN lever falls. Bells answer bells across Brinewick,',
     'and No.9 rolls out through the flood with her lantern high,',
     'carrying harbour folk, market folk, and one inspector\u2019s mother',
@@ -413,7 +599,7 @@ export function drawEnding(ctx, game, t) {
   ];
   lines.forEach((l, i) => ctx.fillText(l, 640, 172 + i * 25));
   ctx.fillStyle = '#ffd98a'; ctx.font = 'bold 21px Georgia, serif';
-  ctx.fillText(`Puzzles solved: ${game.solvedCount()} / 10 · Click or press R to play again`, 640, 372);
+  ctx.fillText(`Puzzles solved: ${game.solvedCount()} / 11 · 🏆 ${game.achievements.length}/${ACHIEVEMENTS.length} · Click or press R to play again`, 640, 372);
   ctx.textAlign = 'left';
-  paintRain(ctx, t, dawn ? 0.25 : 0.8);
+  paintRain(ctx, t, dawn || flood ? 0.25 : 0.8);
 }

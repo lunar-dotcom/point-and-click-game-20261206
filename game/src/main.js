@@ -31,7 +31,7 @@ canvas.addEventListener('mousedown', e => {
 });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 window.addEventListener('keydown', e => {
-  if ([' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) e.preventDefault();
+  if ([' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.key)) e.preventDefault();
   if (!e.repeat) game.onKey(e.key, true);
 });
 window.addEventListener('keyup', e => game.onKey(e.key, false));
@@ -62,16 +62,19 @@ function applyShotPose(name) {
       lines: [['yara', "That's my pin! Silt and all. Now lock the points lever with it — big lever, red disc, you can't miss it."]],
       choices: null, index: 0, chars: 999,
     };
-  } else if (name === 'pump') {
-    game.scene = 'pump';
+  } else if (name === 'yard') {
+    game.scene = 'yard';
     game.flags = { sawMotor: true, lanternClean: true, ragTaken: true, bunGot: true,
       fuseGot: true, keyGot: true, towerLoot: true, stubGot: true, crankGot: true,
-      glovesTaken: true, valveTurned: true, sumpDrained: true };
-    game.inventory = ['whistle', 'notebook', 'rag', 'wrench', 'key', 'gloves'];
-    game.player.x = 798; game.player.y = 560; game.player.facing = 1;
+      glovesTaken: true, noorMet: true, bellPromise: true, clapperTaken: true };
+    game.inventory = ['whistle', 'notebook', 'rag', 'wrench', 'key', 'gloves', 'clapper'];
+    game.visited = ['market', 'depot', 'cart', 'canal', 'tower', 'tram', 'harbour', 'pump', 'yard'];
+    game.achievements = ['firstSteps', 'goldenLight', 'bunRun', 'keyToCity', 'paperTrail', 'bellPromise', 'explorer'];
+    game.achToast = { title: 'A Promise You Can Hear', until: 9999 };
+    game.player.x = 672; game.player.y = 545; game.player.facing = -1;
     game.showLabels = true;
     game.dialogue = {
-      lines: [['wren', 'Gloves on, valve turned, sump drained — and there it is in the silt. The iron points pin. Yara, we are nearly home.']],
+      lines: [['noor', "That's my clapper, conductor! Hang it in the great dawn bell, oil and wrench the floodgate wheel — and I'll teach you the song that opens water."]],
       choices: null, index: 0, chars: 999,
     };
   } else if (name === 'depot') {
@@ -79,12 +82,18 @@ function applyShotPose(name) {
     game.flags = { sawMotor: true, bunGot: true, fuseGot: true, keyGot: true, towerLoot: true,
       towerOpen: true, stubGot: true, crankGot: true, fuseIn: true, leverOiled: true,
       couplingOiled: true, couplingTight: true, lanternHung: true, crankIn: true,
-      pointsSet: true, flagGot: true, flagHung: true, tramReady: true, tramLit: true };
-    game.inventory = ['whistle', 'notebook', 'rag', 'wrench', 'key', 'oil', 'stub', 'gloves'];
+      pointsSet: true, flagGot: true, flagHung: true, tramReady: true, tramLit: true,
+      noorMet: true, bellPromise: true, clapperTaken: true, bellHung: true,
+      floodgateOiled: true, floodgateFree: true, bellReady: true };
+    game.inventory = ['whistle', 'notebook', 'rag', 'wrench', 'key', 'oil', 'stub', 'gloves', 'song'];
+    game.visited = ['market', 'depot', 'cart', 'canal', 'tower', 'tram', 'harbour', 'pump', 'yard'];
+    game.achievements = ['firstSteps', 'goldenLight', 'bunRun', 'keyToCity', 'paperTrail',
+      'pointsGreen', 'tramAwake', 'bellPromise', 'bellHeart', 'gateFree', 'songLearned', 'explorer'];
+    game.achToast = { title: 'The Floodgate Song', until: 9999 };
     game.player.x = 560; game.player.y = 556; game.player.facing = 1;
     game.showLabels = true;
     game.dialogue = {
-      lines: [['vale', 'Everything by the book, conductor. Fuse, oil, lantern, charter — and Yara\u2019s green flag. I shall pretend I planned it.']],
+      lines: [['vale', 'Everything by the book, conductor. Fuse, oil, lantern, charter, Yara\u2019s flag — and Noor\u2019s dawn bell ready to ring. I shall pretend I planned it.']],
       choices: null, index: 0, chars: 999,
     };
   }

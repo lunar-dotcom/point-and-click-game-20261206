@@ -1,7 +1,8 @@
 // actors.js — every person in Brinewick, drawn from shapes so each reads
 // by silhouette: Wren's coral scarf, Mama Ilo's apron, Pip's goggles,
 // Old Sef's oilskin and beard, Inspector Vale's grey uniform and clipboard,
-// Yara's orange headscarf, braids and signal flag.
+// Yara's orange headscarf, braids and signal flag, Noor's copper headwrap,
+// leather founder's apron and hammer.
 
 function roundedRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
@@ -89,6 +90,7 @@ const NPC_LOOKS = {
   sef:   { skin:'#c98d5f', hair:'#cfd4d2', body:'#b98a1e', apron:null, h:1.06 },
   vale:  { skin:'#e3c39c', hair:'#4a4a52', body:'#4c5563', apron:null, h:1.04 },
   yara:  { skin:'#7a4a2e', hair:'#1c120c', body:'#5e3a6e', apron:null, h:1.02 },
+  noor:  { skin:'#6e3f24', hair:'#160d08', body:'#7a3b2e', apron:'#5c4028', h:1.05 },
 };
 
 export function drawNpc(ctx, kind, x, y, scale, facing, t) {
@@ -135,6 +137,14 @@ export function drawNpc(ctx, kind, x, y, scale, facing, t) {
     ctx.strokeStyle = '#9aa4a8'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.arc(26, -152, 7, Math.PI * 0.9, Math.PI * 2.1); ctx.stroke();
   }
+  if (kind === 'noor') { // founder's hammer, held easy in one hand
+    ctx.strokeStyle = '#6b4a2c'; ctx.lineWidth = 4.4;
+    ctx.beginPath(); ctx.moveTo(wide + 3, -62); ctx.lineTo(wide + 13, -96); ctx.stroke();
+    ctx.fillStyle = '#39434c'; roundedRect(ctx, wide + 2, -108, 24, 14, 3); ctx.fill();
+    ctx.fillStyle = '#57636e'; roundedRect(ctx, wide + 2, -108, 24, 5, 2); ctx.fill();
+    ctx.fillStyle = '#e8b64c'; // brass bangle on the other wrist
+    ctx.beginPath(); ctx.arc(-wide - 3, -66, 4.6, 0, Math.PI * 2); ctx.fill();
+  }
   if (kind === 'yara') { // signal flag on a short pole, white scarf
     const wave = Math.sin(t * 3.1) * 3;
     ctx.strokeStyle = '#6b4a2c'; ctx.lineWidth = 3.4;
@@ -179,6 +189,16 @@ export function drawNpc(ctx, kind, x, y, scale, facing, t) {
     ctx.fillRect(-15.5, -150, 31, 7);
     ctx.beginPath(); ctx.moveTo(-14, -148); ctx.lineTo(-22, -128); ctx.lineTo(-9, -140); ctx.closePath(); ctx.fill();
     ctx.fillStyle = '#f6d186'; ctx.beginPath(); ctx.arc(6, -154, 2.6, 0, Math.PI * 2); ctx.fill();
+  } else if (kind === 'noor') {
+    ctx.fillStyle = look.hair;                                             // hair under the wrap
+    ctx.fillRect(-16, -140, 6, 26); ctx.fillRect(11, -140, 6, 22);
+    ctx.fillStyle = '#c96a2e';                                             // copper headwrap
+    ctx.beginPath(); ctx.arc(0, -147, 16, Math.PI * 0.92, Math.PI * 2.08); ctx.fill();
+    ctx.fillRect(-16, -152, 32, 8);
+    ctx.beginPath(); ctx.arc(11, -158, 7, 0, Math.PI * 2); ctx.fill();     // wrap knot
+    ctx.fillStyle = '#e8b64c';
+    ctx.beginPath(); ctx.arc(11, -158, 2.8, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(-13, -128, 2.6, 0, Math.PI * 2); ctx.fill();   // earring
   } else if (kind === 'vale') {
     ctx.fillStyle = '#39414d';
     ctx.beginPath(); ctx.ellipse(0, -151, 16, 8, 0, Math.PI, Math.PI * 2); ctx.fill();

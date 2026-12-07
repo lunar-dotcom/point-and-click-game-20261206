@@ -15,21 +15,34 @@ persuades Inspector Vale to return the crank — then set the harbour points
 for Yara the signal-keeper (lost-property gloves, the pump-house steam
 valve, an iron pin from the drained sump, and her green signal flag) before
 you oil, wrench, lantern, flag and crank the tram awake and choose how the
-night ends. **Two endings.**
+night ends. **Three endings** — including a secret one: promise Noor the
+bellfounder you will ring the great dawn bell, fish its brass clapper from
+her quench trough, hang it, oil and wrench the seized floodgate wheel free,
+learn her floodgate song, and ride the flood itself home.
 
 ## What's inside
 
-- **8 painted scenes** — night market, flooded tram depot, repair cart,
-  canal ferry steps, signal tower, inside tram No.9, harbour platform, and
-  Pump House No.2 — all drawn in canvas with layered silhouettes, lantern
-  glow, reflections and rain.
-- **57 named hotspots** with hover labels, verbs and examine lines
-  (press **H** to reveal them all).
-- **5 NPCs with branching, state-aware dialogue** — Mama Ilo, Pip, Old Sef,
-  Inspector Vale and Yara the harbour signal-keeper remember what you've done.
-- **15 inventory items** with use-on and combine logic, two chained puzzle
-  arcs where each solution unlocks the next (the harbour points chain is
-  required to wake the tram), and a **journal** (J) tracking ten objectives.
+- **9 painted scenes** — night market, flooded tram depot, repair cart,
+  canal ferry steps, signal tower, inside tram No.9, harbour platform,
+  Pump House No.2, and the bellfounder's yard with its great dawn bell and
+  floodgate — all drawn in canvas with layered silhouettes, lantern glow,
+  reflections and rain.
+- **68 named hotspots** with hover labels, verbs and examine lines
+  (press **H** to reveal them all; labels de-overlap automatically).
+- **6 NPCs with branching, state-aware dialogue** — Mama Ilo, Pip, Old Sef,
+  Inspector Vale, Yara the harbour signal-keeper and Noor the bellfounder
+  remember what you've done.
+- **17 inventory items** with use-on and combine logic, three chained
+  puzzle arcs where each solution unlocks the next (the harbour points
+  chain is required to wake the tram; the bell-and-floodgate chain is the
+  secret third ending), and a **journal** (J) tracking eleven objectives.
+- **Hint system** (**X** or the 💡 button) — a contextual nudge first, the
+  exact next step if you ask again, for every stage of the night including
+  the secret arc.
+- **Map & fast travel** (**N** or the 🗺 button) — a painted route map of
+  all nine places; click anywhere you have found to walk there at once.
+- **Achievements tracker** (**T** or the 🏆 button) — 15 achievements with
+  unlock banners, from *The Bun Run* to the secret *Ring Them Home*.
 - Walk-to-click character animation, dialogue portraits, a smart cursor,
   and synthesised WebAudio ambience (rain, harbour pad, tram bells) — **M**
   mutes. No assets, no network: static files under `game/`.
@@ -38,20 +51,24 @@ night ends. **Two endings.**
 
 - **Mouse** — click to walk, click people and things to use them;
   right-click examines. Click an inventory item, then a person or thing,
-  to use it on them.
+  to use it on them. The Map / Hint / Trophies / Journal pills in the
+  title bar are clickable too.
 - **Keyboard** — WASD/arrows walk, **E** interacts with the nearest
   hotspot, **1–4** pick dialogue choices, Space advances dialogue,
-  **H** hotspot labels, **J** journal, **M** mute, Esc closes.
+  **H** hotspot labels, **J** journal, **N** map & fast travel,
+  **X** hint, **T** achievements, **M** mute, Esc closes.
 
 Open `game/index.html` in desktop Chrome (or serve `game/` statically).
 
 ## Source layout
 
-- `game/src/paint.js` — the eight painted backgrounds
-- `game/src/actors.js` — Wren, the five NPCs, dialogue portraits
-- `game/src/story.js` — items, hotspots, dialogue trees, objectives
-- `game/src/engine.js` — walking, interaction, puzzles, endings
-- `game/src/ui.js` — inventory, dialogue box, journal, title/ending screens
+- `game/src/paint.js` — the nine painted backgrounds
+- `game/src/actors.js` — Wren, the six NPCs, dialogue portraits
+- `game/src/story.js` — items, hotspots, dialogue trees, objectives,
+  achievements, contextual hints
+- `game/src/engine.js` — walking, interaction, puzzles, endings, fast travel
+- `game/src/ui.js` — inventory, dialogue box, journal, map, achievements,
+  title/ending screens
 - `game/src/audio.js` — synthesised ambience and effects
 - `game/src/main.js` — boot, input, frame loop, screenshot poses
 - `main.ts` — hands the game in: copies `game/` + `screenshots/` to the

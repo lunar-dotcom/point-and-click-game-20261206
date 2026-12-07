@@ -6,7 +6,13 @@
 // property gloves -> pump-house steam valve -> drained sump -> iron points
 // pin -> harbour points set -> green signal flag hung on No.9. Fuse + oil +
 // wrench + crank + lantern + flag wake tram No.9, and the dawn lever
-// chooses between two endings.
+// chooses between two endings. Secret third arc (v3): Noor the bellfounder
+// in her yard off the canal — promise to ring the dawn bell, fish its brass
+// clapper from the quench trough with gloves, hang it, oil + wrench the
+// seized floodgate wheel free, learn the floodgate song — and the lever
+// gains a third choice: ring them home on the flood itself. A contextual
+// hint system (X), a fast-travel map (N) and an achievements tracker (T)
+// round out the night.
 
 export const TITLE = 'Salt & Signal';
 export const SUBTITLE = 'The Last Tram of Brinewick';
@@ -42,6 +48,10 @@ export const ITEMS = {
     examine: "A heavy iron pin, silt still in its grooves. It locks the harbour points lever so No.9 rolls to the platform, not the harbour." },
   flag:    { name: 'Green signal flag', color: '#3d9a6e',
     examine: "Yara's green signal flag. Hung on No.9, it tells every signal-keeper on the line: points set, road clear, let her through." },
+  clapper: { name: 'Brass bell clapper', color: '#c9862e',
+    examine: "The dawn bell's iron heart, brass-sheathed and heavy as a promise. Noor cast it the year the tramway opened. It wants to sing again." },
+  song:    { name: 'Floodgate song sheet', color: '#f0e2c0',
+    examine: "Noor's floodgate song, in her own hand: 'Open slow, open true, river take the road for you.' Sing it at the lever and the water listens." },
 };
 
 // Hotspot: id, label, rect [x,y,w,h], walkTo [x,y], verb shown in the cursor.
@@ -81,6 +91,7 @@ export const HOTSPOTS = {
     { id:'steps',   label:'Flooded steps',       rect:[120,452,430,110], walk:[330,560], verb:'Look at' },
     { id:'toMarket3',label:'Back to the market', rect:[0,380,64,180],    walk:[90,552],  verb:'Go to' },
     { id:'toHarbour',label:'Harbour platform',   rect:[1216,380,64,180], walk:[1190,552],verb:'Go to' },
+    { id:'toYard',   label:"Bellfounder's yard gate",rect:[548,228,184,122],walk:[640,552],verb:'Go to' },
   ],
   tower: [
     { id:'levers',  label:'Signal levers',       rect:[84,330,230,168],  walk:[240,556], verb:'Pull' },
@@ -119,6 +130,18 @@ export const HOTSPOTS = {
     { id:'chalkboard',label:'Chalk diagram board',rect:[560,250,210,140],walk:[660,548],verb:'Read' },
     { id:'toHarbour2',label:'Back to the platform',rect:[0,380,64,180], walk:[90,552],  verb:'Go to' },
   ],
+  yard: [
+    { id:'noor',    label:'Noor the bellfounder',rect:[150,318,104,192], walk:[290,552], verb:'Talk to' },
+    { id:'dawnBell',label:'The great dawn bell', rect:[742,196,248,252], walk:[866,556], verb:'Ring' },
+    { id:'trough',  label:'Quench trough',       rect:[392,452,232,84],  walk:[508,566], verb:'Search' },
+    { id:'floodgate',label:'Floodgate wheel',    rect:[1026,330,150,172],walk:[1040,556],verb:'Turn' },
+    { id:'forge',   label:"Noor's forge",        rect:[56,296,252,184],  walk:[300,556], verb:'Look at' },
+    { id:'moulds',  label:'Bell moulds & cores', rect:[330,330,196,118], walk:[428,550], verb:'Look at' },
+    { id:'channel', label:'Floodgate channel',   rect:[1006,470,274,96], walk:[1100,568],verb:'Look at' },
+    { id:'ropeCoil',label:'Bell-rope coil',      rect:[648,470,120,66],  walk:[700,564], verb:'Look at' },
+    { id:'yardSign',label:'Foundry sign',        rect:[520,206,240,86],  walk:[640,548], verb:'Read' },
+    { id:'toCanalYard',label:'Back to canal steps',rect:[0,380,64,180], walk:[90,552],  verb:'Go to' },
+  ],
 };
 
 export const SCENE_NAMES = {
@@ -130,6 +153,7 @@ export const SCENE_NAMES = {
   tram:   'Inside Tram No.9',
   harbour:'Harbour Platform',
   pump:   'Pump House No.2',
+  yard:   "Bellfounder's Yard",
 };
 
 // NPC positions per scene: kind, x, y (feet), facing.
@@ -142,6 +166,7 @@ export const NPCS = {
   tram:   [],
   harbour:[{ kind:'yara', x:320, y:520, facing:1 }],
   pump:   [],
+  yard:   [{ kind:'noor', x:202, y:520, facing:1 }],
 };
 
 // The journal: ordered objectives, each with the flag that completes it.
@@ -155,6 +180,7 @@ export const OBJECTIVES = [
   { flag:'crankGot',    text:'Persuade Inspector Vale to return the starting crank.' },
   { flag:'pointsSet',   text:'Set the harbour points: gloves, pump-house valve, iron pin.' },
   { flag:'tramReady',   text:'Wake No.9: fuse in, lever oiled, coupling wrenched, lantern and green flag hung, crank fitted.' },
+  { flag:'bellReady',   optional:true, text:'☆ Secret: wake the dawn bell in Noor\u2019s yard (canal gate) — clapper, floodgate, song. A third ending.' },
   { flag:'ended',       text:'Pull the DAWN signal lever — and choose how the night ends.' },
 ];
 
@@ -213,6 +239,19 @@ export const EXAMINE = {
   pipes: "Overhead pipes, lagged in sacking, ticking and sighing as steam shoulders its way to the harbour pumps.",
   toolbox: "Wrenches too big for trams, a mallet named Diplomacy, and a sandwich of unknown age. You take none of them. Especially the sandwich.",
   chalkboard: "A chalk diagram: VALVE → SUMP → PIN → POINTS, with an arrow to a drawing of a tram and the words 'she comes home this way'.",
+  dawnBell: "The great dawn bell, taller than you, green-gold with age. It has rung every flood dawn for forty years — but tonight it hangs silent. Its clapper is missing.",
+  bellHung: "Clapper hung, rope true. The dawn bell waits like a held breath. Ring it at the lever, conductor, and Brinewick will answer.",
+  trough: "The quench trough, steaming where hot bronze kissed cold water. Something heavy and brass-sheathed glints at the bottom — too hot and deep for bare hands.",
+  troughDone: "Just steam, black water and one very relieved frog. The clapper is yours.",
+  floodgate: "The floodgate wheel, rusted fast. Open the gate and the canal spills into the old flood channel, lifting the water off the tramway. It wants oil, then a wrench — in that order.",
+  floodgateOiled: "Oil darkens the rust. The wheel still will not turn by hand — it wants the heavy wrench now.",
+  floodgateFree: "The wheel turns sweet and true. One good heave at dawn and the floodgate opens: the river takes the road, and No.9 rides it home.",
+  forge: "Noor's forge: coals breathing orange, crucibles, tongs, and forty years of bells in every size. The heat smells of copper and rain.",
+  moulds: "Bell moulds and clay cores, each labelled in Noor's hand: 'HARBOUR — 9', 'MARKET', 'FOR WREN, WHEN SHE'S READY'. You pretend not to see that last one.",
+  channel: "The flood channel, stone-lined and waiting, running from the gate under the yard to the harbour. Dry tonight. It remembers being a river.",
+  channelOpen: "Water shoulders through the open gate, foaming down the channel toward the harbour. The tramway stones are already rising out of the flood.",
+  ropeCoil: "A coil of bell-rope, tarred and spliced, thick as your wrist. Noor replaces it every spring, flood or no flood. Standards.",
+  yardSign: "'NOOR & DAUGHTER — BELLS CAST, BELLS MENDED, BELLS RUNG.' Underneath, fresh chalk: 'dawn bell silent — ask inside'.",
 };
 
 // Dialogue trees. Each returns { lines: [[who, text], ...], choices: [...] }
@@ -384,6 +423,55 @@ export function dialogueFor(npc, flags, has) {
         { id:'bye', text:'"See you at dawn, Yara."' },
       ]};
   }
+  if (npc === 'noor') {
+    if (!flags.noorMet) return {
+      lines: [
+        ['noor', "Mind the sparks, conductor. Noor, bellfounder. Every bell in Brinewick came out of this yard — including that silent giant behind you."],
+        ['wren', "The dawn bell. Grandmother rang it every flood dawn. Why is it quiet tonight, of all nights?"],
+        ['noor', "Because its clapper snapped its strap and dropped in my quench trough, that's why. And the floodgate wheel's rusted fast, so I can't lift the water off your tramway either."],
+        ['wren', "If the bell rang and the gate opened, No.9 wouldn't fight the flood — she'd ride it. The whole line would hear her coming."],
+        ['noor', "Now you think like a founder. Gloves for the trough — it's near boiling. Oil and a wrench for the gate wheel, in that order. Do both, promise me you'll ring her at dawn, and I'll teach you the floodgate song."],
+      ],
+      choices: [
+        { id:'noorPromise', text:'"I promise. At dawn, I ring the bell and open the gate."' },
+        { id:'noorBell', text:'"Tell me about the dawn bell."' },
+        { id:'noorFlood', text:'"How does the floodgate help a tram?"' },
+        { id:'bye', text:'"Let me think, Noor."' },
+      ]};
+    if (!flags.bellPromise) return {
+      lines: [
+        ['noor', "Back again, conductor. The bell's still silent, the gate's still rusted, and dawn is still coming. Promise me you'll ring her, and I'll teach you the song that opens water."],
+      ],
+      choices: [
+        { id:'noorPromise', text:'"I promise. At dawn, I ring the bell and open the gate."' },
+        { id:'noorBell', text:'"Tell me about the dawn bell."' },
+        { id:'bye', text:'"Not yet, Noor."' },
+      ]};
+    if (!flags.bellReady) return {
+      lines: [
+        ['noor', !flags.clapperTaken
+          ? "Gloves on, conductor, and fish my clapper out of the quench trough. Then hang it in the bell. And oil that gate wheel before you wrench it — order matters, in bells and in life."
+          : !flags.bellHung
+            ? "That's my clapper! Hang it in the great bell, conductor — up the frame steps, mind the rope. Then the gate wheel: oil first, wrench second."
+            : !flags.floodgateFree
+              ? "Hear that? The bell has its heart back. Now the floodgate wheel — oil, then wrench — and the river does the rest."
+              : "Bell hung, gate free. Come here, conductor. Time you learned the song."],
+      ],
+      choices: [
+        { id:'noorFlood', text:'"Remind me how the gate helps?"' },
+        { id:'bye', text:'"Working on it, Noor."' },
+      ]};
+    return {
+      lines: [
+        ['noor', flags.tramReady
+          ? "Bell ready, gate ready, tram awake, song in your pocket. Pull that DAWN lever and sing, conductor — I'll hear you from here, and so will every soul in Brinewick."
+          : "The bell and gate are ready when you are. Now wake your tram — fuse, oil, wrench, lantern, flag, crank — and the dawn is yours to ring."],
+      ],
+      choices: [
+        { id:'noorBell', text:'"One more time — the bell\u2019s story?"' },
+        { id:'bye', text:'"See you at dawn, Noor."' },
+      ]};
+  }
   return { lines: [], choices: [{ id:'bye', text:'Leave.' }] };
 }
 
@@ -419,4 +507,98 @@ export const FOLLOWUPS = {
   yaraFolk: [
     ['yara', "Night-shift dockers, Mama Ilo's sister, a trombonist, and Inspector Vale's mother — knitting like the flood owes her money. The tide takes this platform at dawn, Wren. Your tram is their road home."],
   ],
+  noorBell: [
+    ['noor', "Cast her the year the tramway opened, from harbour bronze and market bells melted together. Your grandmother was first to ring her. She said a bell is just a promise you can hear."],
+    ['wren', "Then tonight we keep the promise."],
+  ],
+  noorFlood: [
+    ['noor', "Open the gate and the canal spills down the old flood channel to the harbour. Water drops off the tramway, No.9 rides the current instead of fighting it — and the bell tells every signal-keeper she's coming."],
+  ],
 };
+
+// Achievements tracker (T): each unlocks the moment its flag first holds.
+// `visitedAll` and the endings are checked by the engine specially.
+export const ACHIEVEMENTS = [
+  { id:'firstSteps', flag:'sawMotor',    title:'First Steps',        desc:'Find out why tram No.9 will not start.' },
+  { id:'goldenLight',flag:'lanternClean',title:'Golden Light',       desc:"Clean Mama Ilo's sooty stall lantern." },
+  { id:'bunRun',     flag:'fuseGot',     title:'The Bun Run',        desc:'Trade a spiced bun for Pip\u2019s fuse coil.' },
+  { id:'keyToCity',  flag:'keyGot',      title:'Key to the Tower',   desc:'Earn Old Sef\u2019s copper key.' },
+  { id:'paperTrail', flag:'crankGot',    title:'Paper Trail',        desc:'Persuade Inspector Vale with the charter stub.' },
+  { id:'pointsGreen',flag:'pointsSet',   title:'Points Green',       desc:'Lock the harbour points for Yara.' },
+  { id:'tramAwake',  flag:'tramReady',   title:'Tram Awake',         desc:'Wake No.9: fuse, oil, wrench, lantern, flag, crank.' },
+  { id:'bellPromise',flag:'bellPromise', title:'A Promise You Can Hear', desc:'Promise Noor you will ring the dawn bell.' },
+  { id:'bellHeart',  flag:'bellHung',    title:'Heart of the Bell',  desc:'Hang the brass clapper in the great dawn bell.' },
+  { id:'gateFree',   flag:'floodgateFree',title:'River, Take the Road',desc:'Oil and wrench the floodgate wheel free.' },
+  { id:'songLearned',flag:'bellReady',   title:'The Floodgate Song', desc:'Learn Noor\u2019s song — a third ending is open.' },
+  { id:'explorer',   flag:'visitedAll',  title:'Every Corner of Brinewick', desc:'Visit all nine places in one night.' },
+  { id:'dawnEnding', flag:'endedDawn',   title:'The Dawn Bell',      desc:'Drive No.9 through the flood at dawn.' },
+  { id:'ferryEnding',flag:'endedFerry',  title:'The Ferryman\u2019s Price', desc:'Keep the rules and take Sef\u2019s ferry home.' },
+  { id:'floodEnding',flag:'endedFlood',  title:'Ring Them Home',     desc:'Secret ending: bell, floodgate and song together.' },
+];
+
+// Contextual hints (X): a nudge first, the exact step if asked again.
+// Returns { key, vague, specific } for the current state of the night.
+export function hintFor(flags, has) {
+  const f = flags;
+  const hint = (key, vague, specific) => ({ key, vague, specific });
+  if (!f.sawMotor) return hint('motor',
+    'Start where the trouble is: the tram herself.',
+    'Go through the depot arch in the market and click the motor cabinet beside tram No.9.');
+  if (!f.bunGot && !has('rag')) return hint('rag',
+    'Mama Ilo needs something dry, and the market is full of laundry.',
+    'Click the laundry line in the market to take the dry rag, then use it on Mama\u2019s sooty stall lantern.');
+  if (!f.bunGot) return hint('bun',
+    'You have the dry rag. Something sooty is waiting for it.',
+    'Use the dry rag on Mama\u2019s stall lantern (or click the lantern) to earn the spiced bun.');
+  if (!f.fuseGot) return hint('fuse',
+    'A warm bun is currency at the repair cart.',
+    'Take the bun west to Pip\u2019s repair cart and talk to Pip — he trades the fuse coil and wrench for it.');
+  if (!f.keyGot && !has('token')) return hint('token',
+    'Old Sef collects crossings. The market fountain glints for a reason.',
+    'Search the market fountain for the brass ferry token, then take it east to Old Sef at the canal steps.');
+  if (!f.keyGot) return hint('key',
+    'Sef is waiting at the canal, and you hold what he wants.',
+    'Talk to Old Sef at the canal steps and trade the token for the copper key.');
+  if (!f.towerLoot) return hint('tower',
+    'The copper key opens somewhere tall, in the depot.',
+    'Unlock the signal tower door in the depot (right side), climb up, and search the tower cabinet for oil and the signal lantern.');
+  if (!f.stubGot) return hint('stub',
+    'Vale wants paper. Paper hides where passengers sit.',
+    'Climb inside tram No.9 in the depot and search the bench seats for the charter ticket stub.');
+  if (!f.crankGot) return hint('crank',
+    'You hold proof with a harbourmaster\u2019s seal. Show the man with the clipboard.',
+    'Talk to Inspector Vale in the depot with the charter stub in your pocket — he returns the crank.');
+  if (!f.pointsSet && !has('gloves') && !f.glovesTaken) return hint('gloves',
+    'Yara on the harbour platform knows why No.9 can\u2019t reach her people. Steam bites bare hands.',
+    'Go canal → harbour platform, talk to Yara, and take the oilskin gloves from the lost-property crate.');
+  if (!f.pointsSet && !f.sumpDrained) return hint('valve',
+    'Gloves, valve, pin, points — Yara\u2019s order. The pump house is east of the platform.',
+    'Enter Pump House No.2 from the harbour platform and turn the steam valve (gloves on) to drain the sump.');
+  if (!f.pointsSet && !has('pin')) return hint('pin',
+    'The sump is drained. Something iron waits in the silt.',
+    'Search the sump grate in the pump house to take the iron points pin.');
+  if (!f.pointsSet) return hint('points',
+    'Pin in pocket, lever on the platform, disc still red.',
+    'Use the iron points pin on Yara\u2019s points lever on the harbour platform, then talk to Yara for the green flag.');
+  if (!f.flagGot) return hint('flag',
+    'The disc is green. Yara owes you something green of her own.',
+    'Talk to Yara on the harbour platform to receive the green signal flag.');
+  if (!f.tramReady) {
+    const missing = [];
+    if (!f.fuseIn) missing.push('fuse coil in the motor cabinet (depot)');
+    if (!f.couplingTight) missing.push('oil then wrench on the coupling (motor cabinet)');
+    if (!f.lanternHung) missing.push('signal lantern hung on No.9 (depot)');
+    if (!f.flagHung) missing.push('green flag hung on No.9 (depot)');
+    if (!f.crankIn) missing.push('crank fitted in the driver\u2019s cab (inside No.9)');
+    if (!f.leverOiled) missing.push('DAWN lever oiled (signal tower)');
+    return hint('wake',
+      'No.9 is nearly awake. The journal (J) lists what remains.',
+      'Still to do: ' + missing.join('; ') + '.');
+  }
+  if (!f.bellReady) return hint('secret',
+    'No.9 is awake — but a bell in the bellfounder\u2019s yard (canal gate) still hangs silent. A third ending sleeps there.',
+    'Secret arc: promise Noor in the yard, fish the clapper from the quench trough with gloves, hang it in the bell, oil + wrench the floodgate wheel, learn her song — then pull the DAWN lever.');
+  return hint('lever',
+    'Everything is ready: tram, bell, gate, song. One lever decides.',
+    'Climb the signal tower in the depot and pull the DAWN lever — three choices await you now.');
+}
