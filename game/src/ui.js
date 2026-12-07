@@ -7,7 +7,15 @@ import { drawPortrait, drawWren, drawNpc } from './actors.js';
 import { paintScene, paintTramSide, paintSky, paintRain, paintGlow, VIEW_W, VIEW_H, SCENE_TOP, SCENE_BOTTOM } from './paint.js';
 
 export const INVENTORY_Y = SCENE_BOTTOM;
-export const SLOT = 76;
+export const SLOT = 72;
+const SLOT_GAP = 6;
+const INV_START_X = 286;
+const SLOT_LABELS = {
+  whistle: 'Whistle', notebook: 'Notebook', rag: 'Dry rag', bun: 'Spiced bun',
+  token: 'Ferry token', fuse: 'Fuse coil', wrench: 'Wrench', key: 'Copper key',
+  oil: 'Oil can', lantern: 'Lantern', stub: 'Charter stub', crank: 'Tram crank',
+  gloves: 'Gloves', pin: 'Points pin', flag: 'Green flag',
+};
 
 export function wrapText(ctx, text, maxWidth) {
   const words = text.split(' ');
@@ -117,6 +125,36 @@ export function drawItemIcon(ctx, id, cx, cy, s = 1) {
       ctx.fillStyle = '#7a4a2b'; ctx.fillRect(-2, 6, 16, 11);
       ctx.fillStyle = '#39434c'; ctx.beginPath(); ctx.arc(-18, -12, 7, 0, Math.PI * 2); ctx.fill();
       break;
+    case 'gloves':
+      ctx.fillStyle = item.color;
+      for (const dx of [-11, 11]) {
+        ctx.beginPath(); ctx.ellipse(dx, -4, 10, 15, dx * 0.014, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(dx + (dx < 0 ? 9 : -9), 2, 5, 8, dx * 0.03, 0, Math.PI * 2); ctx.fill();
+        ctx.fillRect(dx - 9, 8, 18, 10);
+      }
+      ctx.fillStyle = '#b9822e'; ctx.fillRect(-21, 15, 42, 5);
+      break;
+    case 'pin':
+      ctx.strokeStyle = item.color; ctx.lineWidth = 8;
+      ctx.beginPath(); ctx.moveTo(-16, 12); ctx.lineTo(14, -12); ctx.stroke();
+      ctx.fillStyle = '#c8ccd2';
+      ctx.beginPath(); ctx.arc(-17, 13, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#6b7a82'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(-17, 13, 4, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#e8b64c'; ctx.fillRect(8, -18, 12, 7);
+      break;
+    case 'flag':
+      ctx.strokeStyle = '#6b4a2c'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(-14, 18); ctx.lineTo(-10, -18); ctx.stroke();
+      ctx.fillStyle = item.color;
+      ctx.beginPath(); ctx.moveTo(-10, -18);
+      ctx.quadraticCurveTo(6, -23, 20, -13);
+      ctx.quadraticCurveTo(6, -5, -10, -3); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      ctx.beginPath(); ctx.moveTo(-10, -18);
+      ctx.quadraticCurveTo(6, -23, 20, -13); ctx.lineTo(8, -12);
+      ctx.quadraticCurveTo(-2, -14, -10, -12); ctx.closePath(); ctx.fill();
+      break;
   }
   ctx.restore();
 }
@@ -157,9 +195,9 @@ export function drawInventory(ctx, game) {
     ctx.fillStyle = '#ffd98a'; ctx.font = 'bold 16px Georgia, serif';
     ctx.fillText('Using: ' + ITEMS[game.selected].name, 22, INVENTORY_Y + 102);
   }
-  const startX = 330;
-  for (let i = 0; i < 10; i++) {
-    const x = startX + i * (SLOT + 8), y = INVENTORY_Y + 16;
+  const startX = INV_START_X;
+  for (let i = 0; i < 12; i++) {
+    const x = startX + i * (SLOT + SLOT_GAP), y = INVENTORY_Y + 16;
     const id = game.inventory[i];
     ctx.fillStyle = id ? 'rgba(28,66,80,0.95)' : 'rgba(16,40,52,0.7)';
     ctx.beginPath(); ctx.roundRect(x, y, SLOT, SLOT + 14, 10); ctx.fill();
@@ -167,10 +205,9 @@ export function drawInventory(ctx, game) {
     ctx.lineWidth = game.selected === id && id ? 3.4 : 1.6;
     ctx.beginPath(); ctx.roundRect(x, y, SLOT, SLOT + 14, 10); ctx.stroke();
     if (id) {
-      drawItemIcon(ctx, id, x + SLOT / 2, y + 34, 0.95);
-      ctx.fillStyle = '#f3e3bc'; ctx.font = 'bold 11.5px Georgia, serif'; ctx.textAlign = 'center';
-      const words = ITEMS[id].name.replace("Conductor's ", '').split(' ');
-      ctx.fillText(words.slice(0, 2).join(' '), x + SLOT / 2, y + SLOT + 4);
+      drawItemIcon(ctx, id, x + SLOT / 2, y + 34, 0.92);
+      ctx.fillStyle = '#f3e3bc'; ctx.font = 'bold 11px Georgia, serif'; ctx.textAlign = 'center';
+      ctx.fillText(SLOT_LABELS[id] || ITEMS[id].name, x + SLOT / 2, y + SLOT + 4);
       ctx.textAlign = 'left';
     }
   }
@@ -178,15 +215,16 @@ export function drawInventory(ctx, game) {
 
 export function inventorySlotAt(x, y) {
   if (y < INVENTORY_Y + 16 || y > INVENTORY_Y + 16 + SLOT + 14) return -1;
-  const i = Math.floor((x - 330) / (SLOT + 8));
-  if (i < 0 || i > 9) return -1;
-  const slotX = 330 + i * (SLOT + 8);
+  const i = Math.floor((x - INV_START_X) / (SLOT + SLOT_GAP));
+  if (i < 0 || i > 11) return -1;
+  const slotX = INV_START_X + i * (SLOT + SLOT_GAP);
   return x <= slotX + SLOT ? i : -1;
 }
 
 const SPEAKER_NAMES = {
   wren: 'WREN · apprentice conductor', mama: 'MAMA ILO · noodle stall',
   pip: 'PIP · repair cart', sef: 'OLD SEF · ferryman', vale: 'INSPECTOR VALE',
+  yara: 'YARA · harbour signal-keeper',
 };
 
 export function dialogueBox(d) {
@@ -236,15 +274,15 @@ export function drawJournal(ctx, game) {
   ctx.font = 'italic 16px Georgia, serif'; ctx.fillStyle = '#6e5238';
   ctx.fillText('the night the flood came, and tram No.9 would not start', 640, 176);
   ctx.textAlign = 'left';
-  let y = 222;
+  let y = 214;
   for (const o of OBJECTIVES) {
     const done = !!game.flags[o.flag];
-    ctx.font = '19px Georgia, serif';
+    ctx.font = '18px Georgia, serif';
     ctx.fillStyle = done ? '#3d7a4e' : '#33241a';
     ctx.fillText(done ? '☑' : '☐', 336, y);
     ctx.fillStyle = done ? 'rgba(51,36,26,0.55)' : '#33241a';
-    wrapText(ctx, o.text, 580).forEach((l, i) => ctx.fillText(l, 368, y + i * 24));
-    y += 24 * Math.max(1, wrapText(ctx, o.text, 580).length) + 13;
+    wrapText(ctx, o.text, 580).forEach((l, i) => ctx.fillText(l, 368, y + i * 22));
+    y += 22 * Math.max(1, wrapText(ctx, o.text, 580).length) + 9;
   }
   ctx.fillStyle = '#6e5238'; ctx.font = 'italic 15px Georgia, serif'; ctx.textAlign = 'center';
   ctx.fillText('click or press J / Esc to close', 640, 606);
@@ -326,7 +364,7 @@ export function drawTitle(ctx, game, t) {
   const intro = [
     'The flood is rising, the harbour folk are stranded, and tram No.9',
     'will not start. You are Wren, apprentice conductor. One night,',
-    'six places, four neighbours, and a dawn bell to ring.',
+    'eight places, five neighbours, and a dawn bell to ring.',
   ];
   intro.forEach((l, i) => ctx.fillText(l, 640, 300 + i * 27));
   const pulse = 0.75 + Math.sin(t * 3.2) * 0.25;
@@ -359,8 +397,8 @@ export function drawEnding(ctx, game, t) {
     'The DAWN lever falls. Bells answer bells across Brinewick,',
     'and No.9 rolls out through the flood with her lantern high,',
     'carrying harbour folk, market folk, and one inspector\u2019s mother',
-    'home through the shining water. Mama Ilo waves a ladle.',
-    'Pip salutes with a bun. Old Sef races you to the harbour —',
+    'home through the shining water. Mama Ilo waves a ladle,',
+    'Yara waves the green flag, Pip salutes with a bun. Sef races you —',
     'and loses, laughing, by a nose.',
     '',
     'You are not the apprentice anymore. You are the conductor.',
@@ -375,7 +413,7 @@ export function drawEnding(ctx, game, t) {
   ];
   lines.forEach((l, i) => ctx.fillText(l, 640, 172 + i * 25));
   ctx.fillStyle = '#ffd98a'; ctx.font = 'bold 21px Georgia, serif';
-  ctx.fillText(`Puzzles solved: ${game.solvedCount()} / 9 · Click or press R to play again`, 640, 372);
+  ctx.fillText(`Puzzles solved: ${game.solvedCount()} / 10 · Click or press R to play again`, 640, 372);
   ctx.textAlign = 'left';
   paintRain(ctx, t, dawn ? 0.25 : 0.8);
 }

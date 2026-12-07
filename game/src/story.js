@@ -2,8 +2,11 @@
 // examine lines, branching NPC dialogue, and the objective journal.
 // Puzzle chain: clean Mama's lantern -> bun -> Pip's fuse; fountain token ->
 // Sef's copper key -> signal tower (oil + lantern); ticket stub persuades
-// Inspector Vale to return the crank; fuse + oil + wrench + crank + lantern
-// wake tram No.9, and the dawn lever chooses between two endings.
+// Inspector Vale to return the crank. Harbour chain (v2): Yara's lost-
+// property gloves -> pump-house steam valve -> drained sump -> iron points
+// pin -> harbour points set -> green signal flag hung on No.9. Fuse + oil +
+// wrench + crank + lantern + flag wake tram No.9, and the dawn lever
+// chooses between two endings.
 
 export const TITLE = 'Salt & Signal';
 export const SUBTITLE = 'The Last Tram of Brinewick';
@@ -33,6 +36,12 @@ export const ITEMS = {
     examine: "'CHARTER — No 9 · DAWN — flood evacuees, harbour side.' Signed by the harbourmaster herself. This is proof." },
   crank:   { name: 'Tram crank', color: '#e8b64c',
     examine: "The starting crank of tram No.9, confiscated by Inspector Vale and now — legally, triumphantly — yours again." },
+  gloves:  { name: 'Oilskin gloves', color: '#d9a441',
+    examine: "Thick yellow oilskin gloves from the harbour lost-property crate. For steam valves, hot pipes and other arguments with machinery." },
+  pin:     { name: 'Iron points pin', color: '#9aa4a8',
+    examine: "A heavy iron pin, silt still in its grooves. It locks the harbour points lever so No.9 rolls to the platform, not the harbour." },
+  flag:    { name: 'Green signal flag', color: '#3d9a6e',
+    examine: "Yara's green signal flag. Hung on No.9, it tells every signal-keeper on the line: points set, road clear, let her through." },
 };
 
 // Hotspot: id, label, rect [x,y,w,h], walkTo [x,y], verb shown in the cursor.
@@ -50,7 +59,7 @@ export const HOTSPOTS = {
   ],
   depot: [
     { id:'tram',    label:'Tram No.9',           rect:[330,262,600,220], walk:[620,556], verb:'Look at' },
-    { id:'motor',   label:'Open motor cabinet',  rect:[238,382,84,104],  walk:[300,556], verb:'Open' },
+    { id:'motor',   label:'Motor cabinet',       rect:[238,382,84,104],  walk:[300,556], verb:'Open' },
     { id:'board',   label:'Departure board',     rect:[64,196,196,128],  walk:[190,540], verb:'Read' },
     { id:'vale',    label:'Inspector Vale',      rect:[950,360,110,170], walk:[930,552], verb:'Talk to' },
     { id:'towerDoor',label:'Signal tower door',  rect:[1086,330,104,152],walk:[1100,552],verb:'Open' },
@@ -71,6 +80,7 @@ export const HOTSPOTS = {
     { id:'bell',    label:'Ferry bell',          rect:[440,322,92,96],   walk:[500,548], verb:'Ring' },
     { id:'steps',   label:'Flooded steps',       rect:[120,452,430,110], walk:[330,560], verb:'Look at' },
     { id:'toMarket3',label:'Back to the market', rect:[0,380,64,180],    walk:[90,552],  verb:'Go to' },
+    { id:'toHarbour',label:'Harbour platform',   rect:[1216,380,64,180], walk:[1190,552],verb:'Go to' },
   ],
   tower: [
     { id:'levers',  label:'Signal levers',       rect:[84,330,230,168],  walk:[240,556], verb:'Pull' },
@@ -87,6 +97,28 @@ export const HOTSPOTS = {
     { id:'umbrella',label:'Lost umbrella',       rect:[420,492,200,56],  walk:[520,562], verb:'Look at' },
     { id:'toDepot3',label:'Step down to depot',  rect:[0,420,60,150],    walk:[92,556],  verb:'Go to' },
   ],
+  harbour: [
+    { id:'yara',    label:'Yara the signal-keeper',rect:[268,318,104,192],walk:[410,552],verb:'Talk to' },
+    { id:'pointsLever',label:'Points lever',     rect:[966,372,120,150],walk:[950,556],verb:'Pull' },
+    { id:'signalDisc',label:'Signal disc',       rect:[1006,196,96,110], walk:[1020,552],verb:'Look at' },
+    { id:'tideBoard',label:'Tide & departure board',rect:[470,210,240,140],walk:[590,548],verb:'Read' },
+    { id:'lostProperty',label:'Lost-property crate',rect:[96,446,150,84],walk:[270,560],verb:'Search' },
+    { id:'passengers',label:'Stranded harbour folk',rect:[700,340,220,150],walk:[800,556],verb:'Talk to' },
+    { id:'trolley', label:'Luggage trolley',     rect:[560,440,190,86],  walk:[650,562], verb:'Look at' },
+    { id:'mooredBoats',label:'Moored harbour boats',rect:[760,150,470,190],walk:[900,548],verb:'Look at' },
+    { id:'toCanal2',label:'Back to canal steps', rect:[0,380,64,180],    walk:[90,552],  verb:'Go to' },
+    { id:'toPump',  label:'Pump house door',     rect:[1216,360,64,200], walk:[1190,552],verb:'Go to' },
+  ],
+  pump: [
+    { id:'valve',   label:'Steam valve',         rect:[806,300,150,150], walk:[860,556], verb:'Turn' },
+    { id:'sump',    label:'Sump grate',          rect:[470,470,300,92],  walk:[620,568], verb:'Search' },
+    { id:'boiler',  label:'Pump boiler',         rect:[96,250,300,250],  walk:[300,556], verb:'Look at' },
+    { id:'gauge',   label:'Pressure gauge',      rect:[438,236,110,110], walk:[500,548], verb:'Read' },
+    { id:'pipes',   label:'Overhead pipes',      rect:[420,120,620,110], walk:[720,548], verb:'Look at' },
+    { id:'toolbox', label:'Pump-keeper toolbox', rect:[1006,448,170,82], walk:[1060,562],verb:'Search' },
+    { id:'chalkboard',label:'Chalk diagram board',rect:[560,250,210,140],walk:[660,548],verb:'Read' },
+    { id:'toHarbour2',label:'Back to the platform',rect:[0,380,64,180], walk:[90,552],  verb:'Go to' },
+  ],
 };
 
 export const SCENE_NAMES = {
@@ -96,6 +128,8 @@ export const SCENE_NAMES = {
   canal:  'Canal Steps & Ferry',
   tower:  'Signal Tower',
   tram:   'Inside Tram No.9',
+  harbour:'Harbour Platform',
+  pump:   'Pump House No.2',
 };
 
 // NPC positions per scene: kind, x, y (feet), facing.
@@ -106,6 +140,8 @@ export const NPCS = {
   canal:  [{ kind:'sef', x:815, y:512, facing:-1 }],
   tower:  [],
   tram:   [],
+  harbour:[{ kind:'yara', x:320, y:520, facing:1 }],
+  pump:   [],
 };
 
 // The journal: ordered objectives, each with the flag that completes it.
@@ -117,7 +153,8 @@ export const OBJECTIVES = [
   { flag:'towerLoot',   text:'Open the signal tower: fetch oil and the signal lantern.' },
   { flag:'stubGot',     text:'Search inside tram No.9 for proof the dawn run is chartered.' },
   { flag:'crankGot',    text:'Persuade Inspector Vale to return the starting crank.' },
-  { flag:'tramReady',   text:'Wake No.9: fuse in, lever oiled, coupling wrenched, lantern hung, crank fitted.' },
+  { flag:'pointsSet',   text:'Set the harbour points: gloves, pump-house valve, iron pin.' },
+  { flag:'tramReady',   text:'Wake No.9: fuse in, lever oiled, coupling wrenched, lantern and green flag hung, crank fitted.' },
   { flag:'ended',       text:'Pull the DAWN signal lever — and choose how the night ends.' },
 ];
 
@@ -156,6 +193,26 @@ export const EXAMINE = {
   cabCrank: "The crank sits in its socket like it never left. One good turn and No.9 remembers everything.",
   straps: "Leather straps for standing passengers. In a moving tram they sway like a slow forest.",
   umbrella: "A green umbrella, lost property. Inside the handle: 'If found, keep dry. — E.' You leave it for E.",
+  pointsLever: "The harbour points lever. Thrown one way, No.9 rolls to the platform; the other, she takes a bath. Its locking pin is missing.",
+  pointsDone: "Pin locked, lever thrown, signal disc green. The road into the harbour platform is set for No.9.",
+  signalDisc: "A red signal disc: ROAD NOT SET. Yara will not wave a tram through on a hope and a prayer.",
+  discGreen: "The disc has turned green. Somewhere down the line, every signal-keeper can see it: road clear.",
+  tideBoard: "'TIDE 05:40 — PLATFORM FLOODS. No 9 DAWN RUN: CHARTERED.' Underneath, in pencil: 'please hurry — everyone'.",
+  lostProperty: "Umbrellas, one boot, a wedding hat, and — on top — thick yellow oilskin gloves. Somebody's loss, your gain.",
+  lostDone: "One boot, a wedding hat, three umbrellas. The gloves are yours; the hat remains unclaimed and faintly hopeful.",
+  passengers: "Harbour folk with suitcases and thermoses, watching the water climb the platform legs. Inspector Vale's mother knits, unbothered, like a queen.",
+  trolley: "A luggage trolley stacked with cases, a birdcage, and a trombone. The whole harbour, packed and waiting for one tram.",
+  mooredBoats: "Fishing boats knocking at their moorings, masts swaying, lanterns doubled in the black harbour water.",
+  valve: "A steam valve wheel the size of a cartwheel, hissing at the edges. Bare hands would come away cooked. Gloves, conductor. Gloves.",
+  valveDone: "The valve sits turned and quiet, steam sighing out over the roof. Below, the sump gurgles itself empty.",
+  sump: "An iron grate over the pump sump, black water swirling below. Something heavy glints down there, out of reach.",
+  sumpDrained: "The sump is drained to wet stone and silt — and there, in the mud, a heavy iron points pin. Yara's missing pin!",
+  sumpDone: "Wet stone, silt, and one heroic snail. The points pin is in your pocket now.",
+  boiler: "The pump boiler, riveted and rumbling, firebox glowing like a small captive sunset. It keeps the platform merely flooded, not drowned.",
+  gauge: "The pressure gauge needle trembles at 'ENOUGH'. Under it, chalk: 'if needle passes RED, run, then write report'.",
+  pipes: "Overhead pipes, lagged in sacking, ticking and sighing as steam shoulders its way to the harbour pumps.",
+  toolbox: "Wrenches too big for trams, a mallet named Diplomacy, and a sandwich of unknown age. You take none of them. Especially the sandwich.",
+  chalkboard: "A chalk diagram: VALVE → SUMP → PIN → POINTS, with an arrow to a drawing of a tram and the words 'she comes home this way'.",
 };
 
 // Dialogue trees. Each returns { lines: [[who, text], ...], choices: [...] }
@@ -278,6 +335,55 @@ export function dialogueFor(npc, flags, has) {
       ],
       choices: [{ id:'bye', text:'"Thank you, Inspector."' }] };
   }
+  if (npc === 'yara') {
+    if (!flags.yaraMet) return {
+      lines: [
+        ['yara', "Conductor! Mind the puddle, it's deeper than your ambitions. I'm Yara — signals, points, and this whole drowning platform are mine."],
+        ['wren', "Then you're who I need. No.9 is coming at dawn, Yara. Charter, crank, the lot."],
+        ['yara', "Is she now? Then hear this: the harbour points are set for the boat siding, and the locking pin is gone — washed into the pump-house sump."],
+        ['wren', "So even if she runs, she can't reach the platform."],
+        ['yara', "Not safely. Drain that sump — steam valve in the pump house, mind, it bites bare hands; there's gloves in my lost-property crate — fish out the pin, and lock my lever. Then I'll give you the green flag myself."],
+      ],
+      choices: [
+        { id:'yaraPoints', text:'"Walk me through it once more."' },
+        { id:'yaraFolk', text:'"Who are all these people waiting?"' },
+        { id:'bye', text:'"Gloves, valve, pin, points. On it."' },
+      ]};
+    if (!flags.pointsSet && !has('pin')) return {
+      lines: [
+        ['yara', flags.sumpDrained
+          ? "Hear that? The sump's drained — I can tell by the gurgle. The pin's in the silt, conductor. Fish it out and lock my lever."
+          : "Gloves from the crate, valve in the pump house, pin from the drained sump. In that order, unless you enjoy steam burns."],
+      ],
+      choices: [
+        { id:'yaraPoints', text:'"Remind me of the order?"' },
+        { id:'bye', text:'"Working on it, Yara."' },
+      ]};
+    if (!flags.pointsSet && has('pin')) return {
+      lines: [
+        ['yara', "That's my pin! Silt and all. Now lock the points lever with it — big lever, red disc, you can't miss it. Throw it toward the platform."],
+        ['wren', "And then the green flag?"],
+        ['yara', "Then the green flag, conductor. Earned, not given."],
+      ],
+      choices: [{ id:'bye', text:'"One locked lever, coming up."' }] };
+    if (flags.pointsSet && !flags.flagGot) return {
+      lines: [
+        ['yara', "Green disc! Road set, pin locked, platform saved. Wren, you beautiful conductor — take my green signal flag."],
+        ['wren', "Hang it on No.9, yes? So every signal-keeper knows the road is clear."],
+        ['yara', "Exactly. Then wake that tram and bring my people home. Inspector Vale's mother has knitted half a scarf waiting."],
+      ],
+      choices: [{ id:'yaraFlag', text:'Take the green signal flag.' }] };
+    return {
+      lines: [
+        ['yara', flags.tramReady
+          ? "I can hear her humming from the depot! Flag high, lantern lit, points green. Ring that dawn bell, conductor — we're ready."
+          : "Points are green and the flag is yours. Now the tram herself: fuse, oil, wrench, lantern, crank. Go wake her."],
+      ],
+      choices: [
+        { id:'yaraFolk', text:'"How are your people holding up?"' },
+        { id:'bye', text:'"See you at dawn, Yara."' },
+      ]};
+  }
   return { lines: [], choices: [{ id:'bye', text:'Leave.' }] };
 }
 
@@ -305,5 +411,12 @@ export const FOLLOWUPS = {
   ],
   valeWhistle: [
     ['vale', "…Regulation 3.2 does not cover being whistled at. I shall note it under 'spirit'."],
+  ],
+  yaraPoints: [
+    ['yara', "One: oilskin gloves, lost-property crate, just there. Two: pump house, east door — turn the steam valve and the sump drains. Three: pin out of the silt. Four: lock my points lever. Simple as signalling."],
+    ['wren', "Gloves, valve, pin, points. Got it."],
+  ],
+  yaraFolk: [
+    ['yara', "Night-shift dockers, Mama Ilo's sister, a trombonist, and Inspector Vale's mother — knitting like the flood owes her money. The tide takes this platform at dawn, Wren. Your tram is their road home."],
   ],
 };

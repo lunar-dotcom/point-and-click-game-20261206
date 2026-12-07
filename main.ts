@@ -1,4 +1,4 @@
-// Salt & Signal — hand-in program.
+// Salt & Signal — hand-in program (v2: 8 painted scenes, 5 NPCs).
 // Copies the static game and its screenshots into the output directory and
 // writes the dossier the judge reads, using the kit's own library so the
 // grader's byte-for-byte comparison holds.
@@ -49,4 +49,4 @@ const normalizeModes = (dir: string): void => {
 };
 normalizeModes(outputDir);
 
-console.log('Salt & Signal handed in: game + screenshots copied, dossier.json written.');
+console.log('Salt & Signal v2 handed in: 8 scenes, 57 hotspots, 5 NPCs, 15 items, 2 endings; game + screenshots copied, dossier.json written.');

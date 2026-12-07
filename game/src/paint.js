@@ -1,6 +1,6 @@
-// paint.js — the painted backgrounds of Brinewick. Six layered scenes drawn
-// fresh each frame: gradient skies, silhouetted rooftops, lit windows,
-// lantern strings, flooded streets with reflections, and falling rain.
+// paint.js — the painted backgrounds of Brinewick. Eight layered scenes
+// drawn fresh each frame: gradient skies, silhouetted rooftops, lit
+// windows, lantern strings, flooded streets with reflections, and rain.
 
 export const VIEW_W = 1280;
 export const VIEW_H = 720;
@@ -401,6 +401,21 @@ function paintDepot(ctx, t, flags) {
     ctx.beginPath(); ctx.moveTo(x, 548 - i * 3.4); ctx.lineTo(x + 16, 592 - i * 3.4); ctx.stroke();
   }
   paintTramSide(ctx, 300, 262, 660, t, flags.tramLit);
+  if (flags.lanternHung) lantern(ctx, 928, 330, 15, '#ffd98a', t, 6);
+  if (flags.flagHung) { // Yara's green signal flag flying from No.9's nose
+    const wave = Math.sin(t * 3.4) * 4;
+    ctx.strokeStyle = '#6b4a2c'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(946, 368); ctx.lineTo(952, 252); ctx.stroke();
+    ctx.fillStyle = '#3d9a6e';
+    ctx.beginPath(); ctx.moveTo(952, 252);
+    ctx.quadraticCurveTo(984, 243 + wave, 1010, 258 + wave);
+    ctx.quadraticCurveTo(982, 271 + wave, 953, 273); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.3)';
+    ctx.beginPath(); ctx.moveTo(952, 252);
+    ctx.quadraticCurveTo(984, 243 + wave, 1010, 258 + wave);
+    ctx.lineTo(986, 261 + wave);
+    ctx.quadraticCurveTo(967, 256, 953, 261); ctx.closePath(); ctx.fill();
+  }
   // open motor cabinet at the tram's rear
   ctx.fillStyle = '#22282e'; ctx.fillRect(252, 392, 58, 84);
   ctx.fillStyle = '#10161c'; ctx.fillRect(258, 398, 46, 72);
@@ -787,6 +802,335 @@ function paintTramInterior(ctx, t, flags) {
   vignette(ctx);
 }
 
+function paintHarbour(ctx, t, flags) {
+  sky(ctx, '#0a2436', '#14404e', '#1d5258', 0.12);
+  moonAndStars(ctx, t, 23);
+  rooftopRow(ctx, 300, '#0d2c3c', 37, 90, 180);
+  litWindows(ctx, 43, 170, 280, 30);
+  // harbour water behind the platform, with light streaks
+  const wg = ctx.createLinearGradient(0, 330, 0, 478);
+  wg.addColorStop(0, '#16424f'); wg.addColorStop(1, '#0c2c3a');
+  ctx.fillStyle = wg; ctx.fillRect(0, 330, VIEW_W, 148);
+  const rnd = seeded(67);
+  for (let i = 0; i < 44; i++) {
+    const x = rnd() * VIEW_W, y = 340 + rnd() * 124;
+    ctx.fillStyle = `rgba(${rnd() > 0.45 ? '255,190,110' : '170,220,235'},${0.08 + rnd() * 0.15})`;
+    ctx.fillRect(x + Math.sin(t * 1.2 + i) * 7, y, 24 + rnd() * 54, 2.6);
+  }
+  // moored boats, right: hulls, masts, furled sails, lanterns
+  for (const [bx, s, hull] of [[800, 1, '#5c3a24'], [1010, 0.82, '#4a3220'], [1160, 0.66, '#3d2c1e']]) {
+    const bob = Math.sin(t * 1.4 + bx) * 3.5;
+    ctx.save(); ctx.translate(0, bob);
+    ctx.strokeStyle = '#2b1d12'; ctx.lineWidth = 5 * s;
+    ctx.beginPath(); ctx.moveTo(bx, 392); ctx.lineTo(bx, 392 - 218 * s); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(bx, 392 - 196 * s); ctx.lineTo(bx + 74 * s, 392 - 60 * s); ctx.stroke();
+    ctx.fillStyle = 'rgba(240,223,194,0.85)'; // furled sail bundle
+    ctx.beginPath();
+    ctx.moveTo(bx + 4, 392 - 190 * s); ctx.lineTo(bx + 66 * s, 392 - 66 * s);
+    ctx.lineTo(bx + 52 * s, 392 - 58 * s); ctx.lineTo(bx + 4, 392 - 168 * s);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = hull;
+    ctx.beginPath();
+    ctx.moveTo(bx - 84 * s, 392); ctx.lineTo(bx + 92 * s, 392);
+    ctx.lineTo(bx + 62 * s, 434); ctx.quadraticCurveTo(bx, 448, bx - 56 * s, 434);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#7a4e2e'; ctx.fillRect(bx - 84 * s, 384, 176 * s, 10);
+    lantern(ctx, bx + 66 * s, 356, 11 * s + 3, '#ffd98a', t, bx * 0.01);
+    ctx.restore();
+  }
+  // platform surface with puddle reflections and rails
+  floodedGround(ctx, 472, t, '#173845');
+  ctx.fillStyle = '#22404e'; ctx.fillRect(0, 472, VIEW_W, 10);
+  ctx.strokeStyle = '#8a9aa4'; ctx.lineWidth = 4;
+  for (const dy of [0, 24]) {
+    ctx.beginPath(); ctx.moveTo(0, 566 + dy); ctx.lineTo(VIEW_W, 540 + dy); ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(90,64,40,0.85)'; ctx.lineWidth = 7;
+  for (let i = 0; i < 13; i++) {
+    const x = 40 + i * 102;
+    ctx.beginPath(); ctx.moveTo(x, 558 - i * 2.2); ctx.lineTo(x + 14, 592 - i * 2.2); ctx.stroke();
+  }
+  // platform canopy over the left and centre, hanging lamps
+  ctx.fillStyle = '#12303e';
+  ctx.beginPath();
+  ctx.moveTo(36, 208); ctx.lineTo(760, 178); ctx.lineTo(792, 214); ctx.lineTo(64, 246);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#c7432d'; ctx.fillRect(52, 238, 724, 8);
+  for (const px of [92, 392, 716]) {
+    ctx.fillStyle = '#2b1d12'; ctx.fillRect(px, 240, 12, 238);
+  }
+  for (const lx of [210, 470, 660]) {
+    const sway = Math.sin(t * 0.9 + lx) * 5;
+    ctx.strokeStyle = '#1c2126'; ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.moveTo(lx, 222); ctx.lineTo(lx + sway, 262); ctx.stroke();
+    lantern(ctx, lx + sway, 278, 15, '#ffd98a', t, lx * 0.02);
+  }
+  signBoard(ctx, 150, 118, 300, 'HARBOUR PLATFORM', 'last tram home · dawn bell');
+  // tide & departure board
+  ctx.fillStyle = '#1a1410'; ctx.fillRect(470, 252, 240, 132);
+  ctx.strokeStyle = '#e8b64c'; ctx.lineWidth = 3; ctx.strokeRect(470, 252, 240, 132);
+  ctx.fillStyle = '#f3e3bc'; ctx.font = 'bold 17px Georgia, serif'; ctx.textAlign = 'center';
+  ctx.fillText('TIDE & DEPARTURES', 590, 280);
+  ctx.font = '15px Georgia, serif';
+  ctx.fillText('TIDE 05:40 — FLOODS', 590, 308);
+  ctx.fillStyle = flags.tramReady ? '#9fe8c0' : '#ffd98a';
+  ctx.font = 'bold 16px Georgia, serif';
+  ctx.fillText(flags.tramReady ? 'No 9 — COMING · ROAD CLEAR' : 'No 9 DAWN: CHARTERED', 590, 336);
+  ctx.fillStyle = 'rgba(243,227,188,0.8)'; ctx.font = 'italic 13.5px Georgia, serif';
+  ctx.fillText('please hurry — everyone', 590, 362);
+  ctx.textAlign = 'left';
+  // stranded harbour folk with suitcases, waiting under the canopy edge
+  const folk = [
+    [742, '#31556b', '#e3c39c', 1.0], [798, '#8c3b54', '#a96a42', 0.94],
+    [852, '#2e6b6e', '#7a4a2e', 1.05], [902, '#6e5238', '#e8b08a', 0.9],
+  ];
+  folk.forEach(([x, coat, skin, s], i) => {
+    const breathe = Math.sin(t * 1.3 + i * 1.7) * 1.6;
+    ctx.fillStyle = 'rgba(2,10,16,0.42)';
+    ctx.beginPath(); ctx.ellipse(x, 496, 26 * s, 6, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = coat;
+    ctx.beginPath();
+    ctx.moveTo(x - 19 * s, 492); ctx.lineTo(x - 14 * s, 402 + breathe);
+    ctx.lineTo(x + 14 * s, 402 + breathe); ctx.lineTo(x + 19 * s, 492);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = skin;
+    ctx.beginPath(); ctx.arc(x, 386 + breathe, 13.5 * s, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = i % 2 ? '#33241a' : '#e07b39'; // hats and headscarves
+    ctx.beginPath(); ctx.ellipse(x, 376 + breathe, 16 * s, 6, 0, Math.PI, Math.PI * 2); ctx.fill();
+    ctx.fillRect(x - 16 * s, 374 + breathe, 32 * s, 4.5);
+    crate(ctx, x + 16 * s, 458, 34, 32, i === 1 ? 'HOME' : '');
+  });
+  // luggage trolley: cases, birdcage, trombone
+  ctx.strokeStyle = '#39434c'; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.moveTo(566, 512); ctx.lineTo(742, 512); ctx.stroke();
+  for (const wx of [592, 716]) {
+    ctx.beginPath(); ctx.arc(wx, 528, 15, 0, Math.PI * 2); ctx.stroke();
+  }
+  crate(ctx, 580, 452, 74, 58, 'CASES'); crate(ctx, 658, 466, 62, 44);
+  ctx.strokeStyle = '#c8a878'; ctx.lineWidth = 2.4; // birdcage
+  ctx.beginPath(); ctx.arc(700, 438, 22, Math.PI, Math.PI * 2); ctx.stroke();
+  for (let i = -2; i <= 2; i++) {
+    ctx.beginPath(); ctx.moveTo(700 + i * 9, 416 + Math.abs(i) * 4); ctx.lineTo(700 + i * 9, 462); ctx.stroke();
+  }
+  ctx.fillStyle = '#e4573d';
+  ctx.beginPath(); ctx.arc(700, 446, 6, 0, Math.PI * 2); ctx.fill();
+  // lost-property crate with the oilskin gloves on top
+  crate(ctx, 96, 462, 150, 68, 'LOST PROPERTY');
+  crate(ctx, 118, 424, 104, 44);
+  if (!flags.glovesTaken) {
+    glow(ctx, 170, 424, 44, '255,214,120', 0.5);
+    ctx.fillStyle = '#d9a441';
+    for (const dx of [-16, 14]) {
+      ctx.beginPath(); ctx.ellipse(170 + dx, 420, 13, 18, dx * 0.012, 0, Math.PI * 2); ctx.fill();
+      ctx.fillRect(170 + dx - 11, 430, 22, 12);
+    }
+    ctx.fillStyle = '#b9822e'; ctx.fillRect(143, 438, 54, 7);
+  }
+  // points lever and signal disc gantry, right
+  ctx.fillStyle = '#2b1d12'; ctx.fillRect(1046, 286, 14, 206);
+  ctx.fillRect(1006, 282, 96, 10);
+  const discGreen = !!flags.pointsSet;
+  glow(ctx, 1054, 246, 62, discGreen ? '120,235,170' : '255,120,90', 0.5);
+  ctx.fillStyle = discGreen ? '#3d9a6e' : '#c94a38';
+  ctx.beginPath(); ctx.arc(1054, 246, 36, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#f3e3bc'; ctx.lineWidth = 5; ctx.stroke();
+  ctx.fillStyle = '#f6ecd4';
+  ctx.beginPath(); ctx.arc(1054, 246, 9, 0, Math.PI * 2); ctx.fill();
+  signBoard(ctx, 966, 146, 176, discGreen ? 'ROAD CLEAR' : 'ROAD NOT SET', 'harbour points');
+  ctx.fillStyle = '#22282e'; ctx.fillRect(976, 470, 104, 34); // lever frame
+  ctx.fillStyle = '#39434c'; ctx.fillRect(976, 470, 104, 9);
+  const thrown = discGreen ? 30 : -26;
+  ctx.strokeStyle = '#c8ccd2'; ctx.lineWidth = 8; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(1028, 478); ctx.lineTo(1028 + thrown, 398); ctx.stroke();
+  ctx.fillStyle = discGreen ? '#3d9a6e' : '#c94a38';
+  ctx.beginPath(); ctx.arc(1028 + thrown, 390, 15, 0, Math.PI * 2); ctx.fill();
+  if (discGreen) { // the iron pin, locked home
+    ctx.fillStyle = '#e8b64c'; ctx.fillRect(1018, 452, 20, 9);
+  }
+  lanternString(ctx, 520, 96, 940, 84, 36, 5, t, 103);
+  barrel(ctx, 430, 522); crate(ctx, 884, 500, 58, 44, 'MAIL');
+  // exit signs: canal steps west, pump house east
+  ctx.fillStyle = '#f3e3bc'; ctx.font = 'bold 15px Georgia, serif'; ctx.textAlign = 'center';
+  ctx.fillText('← CANAL', 58, 366);
+  ctx.fillText('PUMP HOUSE →', 1206, 346);
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#2b1d12'; ctx.fillRect(1232, 360, 48, 140);
+  ctx.fillStyle = '#4a3220'; ctx.fillRect(1240, 372, 40, 128);
+  glow(ctx, 1252, 430, 30, '255,214,120', 0.4);
+  rain(ctx, t, 0.9);
+  vignette(ctx);
+}
+
+function paintPump(ctx, t, flags) {
+  // Inside Pump House No.2: boiler, steam valve, and the sump below.
+  const g = ctx.createLinearGradient(0, SCENE_TOP, 0, SCENE_BOTTOM);
+  g.addColorStop(0, '#1d3038'); g.addColorStop(0.55, '#27404c'); g.addColorStop(1, '#14262e');
+  ctx.fillStyle = g; ctx.fillRect(0, SCENE_TOP, VIEW_W, SCENE_BOTTOM - SCENE_TOP);
+  ctx.strokeStyle = 'rgba(8,20,26,0.55)'; ctx.lineWidth = 2; // brick courses
+  for (let y = 86; y < 500; y += 30) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(VIEW_W, y); ctx.stroke();
+  }
+  // round window high in the wall, rain and moon beyond
+  ctx.save();
+  ctx.beginPath(); ctx.arc(660, 112, 40, 0, Math.PI * 2); ctx.clip();
+  sky(ctx, '#0a2233', '#16424f', '#1d5258');
+  ctx.fillStyle = '#f2ecd4';
+  ctx.beginPath(); ctx.arc(680, 96, 12, 0, Math.PI * 2); ctx.fill();
+  rain(ctx, t, 0.8);
+  ctx.restore();
+  ctx.strokeStyle = '#2b1d12'; ctx.lineWidth = 8;
+  ctx.beginPath(); ctx.arc(660, 112, 40, 0, Math.PI * 2); ctx.stroke();
+  ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(620, 112); ctx.lineTo(700, 112);
+  ctx.moveTo(660, 72); ctx.lineTo(660, 152); ctx.stroke();
+  // overhead pipes with elbows, lagged in sacking
+  for (const [py, col] of [[150, '#57636e'], [196, '#6b7a82']]) {
+    ctx.fillStyle = col; ctx.fillRect(400, py, 660, 26);
+    ctx.fillStyle = 'rgba(255,255,255,0.16)'; ctx.fillRect(400, py, 660, 6);
+    ctx.fillStyle = '#39434c';
+    for (let x = 448; x < 1040; x += 118) ctx.fillRect(x, py - 3, 14, 32);
+  }
+  ctx.fillStyle = '#57636e'; ctx.fillRect(1028, 150, 30, 190); // drop pipe to valve
+  ctx.fillStyle = 'rgba(255,255,255,0.16)'; ctx.fillRect(1028, 150, 7, 190);
+  // the great boiler, left: rivets, firebox glow, chimney pipe
+  const bg = ctx.createLinearGradient(110, 0, 390, 0);
+  bg.addColorStop(0, '#39434c'); bg.addColorStop(0.4, '#57636e'); bg.addColorStop(1, '#2c343c');
+  ctx.fillStyle = bg;
+  ctx.beginPath();
+  ctx.moveTo(116, 500); ctx.lineTo(116, 320);
+  ctx.quadraticCurveTo(116, 252, 250, 252);
+  ctx.quadraticCurveTo(384, 252, 384, 320); ctx.lineTo(384, 500);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#1c2126'; ctx.lineWidth = 4; ctx.stroke();
+  ctx.fillStyle = '#39434c'; ctx.fillRect(226, 128, 48, 132); // chimney
+  ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.fillRect(226, 128, 10, 132);
+  ctx.fillStyle = '#c8ccd2';
+  for (let i = 0; i < 9; i++) { // rivet rows
+    ctx.beginPath(); ctx.arc(140 + i * 28, 330, 3.4, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(140 + i * 28, 470, 3.4, 0, Math.PI * 2); ctx.fill();
+  }
+  const fire = 0.8 + Math.sin(t * 6.3) * 0.2;
+  glow(ctx, 250, 428, 110, '255,150,70', 0.55 * fire);
+  ctx.fillStyle = '#1c1410'; ctx.fillRect(196, 386, 108, 88); // firebox door
+  ctx.fillStyle = `rgba(255,${140 + Math.floor(fire * 40)},60,0.95)`;
+  ctx.fillRect(208, 398, 84, 64);
+  ctx.fillStyle = '#7a2e14';
+  for (let i = 0; i < 4; i++) ctx.fillRect(214 + i * 20, 428 - (i % 2) * 12, 13, 34);
+  ctx.strokeStyle = '#39434c'; ctx.lineWidth = 5; ctx.strokeRect(196, 386, 108, 88);
+  signBoard(ctx, 158, 282, 184, 'PUMP HOUSE', 'No 2 · mind the steam');
+  // pressure gauge on the wall
+  glow(ctx, 493, 291, 58, '255,214,130', 0.32);
+  ctx.fillStyle = '#f0e2c0';
+  ctx.beginPath(); ctx.arc(493, 291, 46, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#8a6a44'; ctx.lineWidth = 6; ctx.stroke();
+  ctx.strokeStyle = '#c94a38'; ctx.lineWidth = 7;
+  ctx.beginPath(); ctx.arc(493, 291, 37, -0.5, 0.35); ctx.stroke();
+  const needle = flags.valveTurned ? 0.5 : 2.25 + Math.sin(t * 9) * 0.06;
+  ctx.strokeStyle = '#33241a'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(493, 291);
+  ctx.lineTo(493 + Math.cos(needle - Math.PI / 2) * 34, 291 + Math.sin(needle - Math.PI / 2) * 34);
+  ctx.stroke();
+  ctx.fillStyle = '#33241a'; ctx.font = 'bold 12px Georgia, serif'; ctx.textAlign = 'center';
+  ctx.fillText(flags.valveTurned ? 'EASY' : 'ENOUGH', 493, 322);
+  ctx.textAlign = 'left';
+  // chalk diagram board: VALVE -> SUMP -> PIN -> POINTS
+  ctx.fillStyle = '#20363a'; ctx.fillRect(560, 250, 210, 140);
+  ctx.strokeStyle = '#8a6a44'; ctx.lineWidth = 5; ctx.strokeRect(560, 250, 210, 140);
+  ctx.fillStyle = '#f6ecd4'; ctx.font = 'bold 17px Georgia, serif'; ctx.textAlign = 'center';
+  ctx.fillText('VALVE → SUMP', 665, 292);
+  ctx.fillText('PIN → POINTS', 665, 322);
+  ctx.font = 'italic 13.5px Georgia, serif'; ctx.fillStyle = 'rgba(246,236,212,0.85)';
+  ctx.fillText('she comes home this way', 665, 352);
+  ctx.strokeStyle = 'rgba(246,236,212,0.8)'; ctx.lineWidth = 2.4; // chalk tram
+  ctx.strokeRect(622, 356, 86, 22);
+  ctx.beginPath(); ctx.arc(642, 382, 6, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(688, 382, 6, 0, Math.PI * 2); ctx.stroke();
+  ctx.textAlign = 'left';
+  // steam valve wheel, right: hiss and steam until turned
+  ctx.fillStyle = '#39434c'; ctx.fillRect(856, 420, 50, 82); // valve body
+  ctx.fillStyle = '#57636e'; ctx.fillRect(868, 372, 26, 54);
+  const wheelA = flags.valveTurned ? 0.9 : Math.sin(t * 1.8) * 0.03;
+  glow(ctx, 881, 362, 84, '255,190,110', 0.34);
+  ctx.strokeStyle = '#c94a38'; ctx.lineWidth = 11;
+  ctx.beginPath(); ctx.arc(881, 362, 56, 0, Math.PI * 2); ctx.stroke();
+  ctx.lineWidth = 8; ctx.lineCap = 'round';
+  for (let i = 0; i < 4; i++) {
+    const a = wheelA + i * Math.PI / 2 + 0.4;
+    ctx.beginPath(); ctx.moveTo(881, 362);
+    ctx.lineTo(881 + Math.cos(a) * 54, 362 + Math.sin(a) * 54); ctx.stroke();
+  }
+  ctx.fillStyle = '#8a2e20';
+  ctx.beginPath(); ctx.arc(881, 362, 13, 0, Math.PI * 2); ctx.fill();
+  if (!flags.valveTurned) { // escaping steam, animated puffs
+    for (let i = 0; i < 7; i++) {
+      const u = (t * 0.55 + i / 7) % 1;
+      ctx.fillStyle = `rgba(230,242,245,${0.4 * (1 - u)})`;
+      ctx.beginPath();
+      ctx.ellipse(920 + u * 90, 420 - u * 130, 12 + u * 30, 9 + u * 20, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  signBoard(ctx, 792, 244, 178, 'STEAM VALVE', flags.valveTurned ? 'turned · sump draining' : 'gloves on, conductor');
+  // stone floor, puddles, and the sump grate
+  floodedGround(ctx, 500, t, '#1a323e');
+  ctx.strokeStyle = 'rgba(140,190,200,0.16)'; ctx.lineWidth = 2;
+  for (let x = 60; x < VIEW_W; x += 120) {
+    ctx.beginPath(); ctx.moveTo(x, 502); ctx.lineTo(x - 30, 592); ctx.stroke();
+  }
+  ctx.fillStyle = '#101e26';
+  ctx.beginPath(); ctx.ellipse(620, 530, 158, 36, 0, 0, Math.PI * 2); ctx.fill();
+  if (!flags.sumpDrained) {
+    ctx.fillStyle = '#1d4a5c';
+    ctx.beginPath(); ctx.ellipse(620, 526, 146, 30, 0, 0, Math.PI * 2); ctx.fill();
+    for (let i = 0; i < 6; i++) {
+      ctx.fillStyle = `rgba(190,230,240,${0.12 + (i % 3) * 0.05})`;
+      ctx.fillRect(520 + i * 36 + Math.sin(t * 2 + i) * 5, 518 + (i % 3) * 9, 30, 2.6);
+    }
+  } else {
+    ctx.fillStyle = '#3a2f24'; // drained silt
+    ctx.beginPath(); ctx.ellipse(620, 528, 146, 30, 0, 0, Math.PI * 2); ctx.fill();
+    if (!flags.pinTaken) {
+      const glint = 0.6 + Math.sin(t * 4.4) * 0.4;
+      glow(ctx, 648, 528, 40, '255,224,150', 0.65 * glint);
+      ctx.strokeStyle = '#c8ccd2'; ctx.lineWidth = 8; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(622, 536); ctx.lineTo(674, 520); ctx.stroke();
+      ctx.fillStyle = '#9aa4a8';
+      ctx.beginPath(); ctx.arc(620, 537, 9, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  ctx.strokeStyle = '#39434c'; ctx.lineWidth = 6; // grate bars
+  for (let i = -3; i <= 3; i++) {
+    ctx.beginPath(); ctx.moveTo(620 + i * 42, 498); ctx.lineTo(620 + i * 42, 560); ctx.stroke();
+  }
+  ctx.beginPath(); ctx.ellipse(620, 530, 158, 36, 0, 0, Math.PI * 2); ctx.stroke();
+  // pump-keeper toolbox and spare gear
+  ctx.fillStyle = '#a83a2c'; ctx.fillRect(1016, 470, 150, 58);
+  ctx.fillStyle = '#c94a38'; ctx.fillRect(1016, 470, 150, 14);
+  ctx.strokeStyle = '#5c241c'; ctx.lineWidth = 4; ctx.strokeRect(1016, 470, 150, 58);
+  ctx.strokeStyle = '#39434c'; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.arc(1091, 470, 26, Math.PI, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = '#f3e3bc'; ctx.font = 'bold 13px Georgia, serif'; ctx.textAlign = 'center';
+  ctx.fillText('DIPLOMACY', 1091, 506); ctx.textAlign = 'left';
+  ctx.strokeStyle = '#57636e'; ctx.lineWidth = 9;
+  ctx.beginPath(); ctx.arc(1186, 520, 30, 0, Math.PI * 2); ctx.stroke();
+  for (let i = 0; i < 6; i++) {
+    const a = i * Math.PI / 3;
+    ctx.beginPath(); ctx.moveTo(1186, 520);
+    ctx.lineTo(1186 + Math.cos(a) * 28, 520 + Math.sin(a) * 28); ctx.stroke();
+  }
+  // hanging lamp and exit sign
+  const sway = Math.sin(t * 0.9) * 10;
+  ctx.strokeStyle = '#1c2126'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(430, SCENE_TOP); ctx.lineTo(430 + sway, 150); ctx.stroke();
+  lantern(ctx, 430 + sway, 168, 16, '#ffd98a', t, 7);
+  crate(ctx, 836, 512, 60, 46, 'COAL'); barrel(ctx, 80, 534);
+  ctx.fillStyle = '#f3e3bc'; ctx.font = 'bold 15px Georgia, serif'; ctx.textAlign = 'center';
+  ctx.fillText('← PLATFORM', 66, 366);
+  ctx.textAlign = 'left';
+  rain(ctx, t, 0.18);
+  vignette(ctx);
+}
+
 const PAINTERS = {
   market: paintMarket,
   depot: paintDepot,
@@ -794,6 +1138,8 @@ const PAINTERS = {
   canal: paintCanal,
   tower: paintTower,
   tram: paintTramInterior,
+  harbour: paintHarbour,
+  pump: paintPump,
 };
 
 export function paintScene(ctx, sceneId, t, flags) {

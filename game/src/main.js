@@ -42,7 +42,7 @@ function applyShotPose(name) {
   game.mode = 'play';
   if (name === 'cover') {
     game.scene = 'market';
-    game.flags = { lanternClean: true, ragTaken: true, bunGot: true };
+    game.flags = { sawMotor: true, lanternClean: true, ragTaken: true, bunGot: true };
     game.inventory = ['whistle', 'notebook', 'rag', 'bun', 'token'];
     game.player.x = 486; game.player.y = 552; game.player.facing = -1;
     game.showLabels = true;
@@ -50,27 +50,43 @@ function applyShotPose(name) {
       lines: [['mama', 'Look at that light! Gold, Wren, pure gold. Here — a spiced bun, still warm. Pip would trade a fuse coil for this.']],
       choices: null, index: 0, chars: 999,
     };
-  } else if (name === 'dialogue') {
-    game.scene = 'cart';
-    game.flags = { lanternClean: true, ragTaken: true, bunGot: true, tokenTaken: true };
-    game.inventory = ['whistle', 'notebook', 'rag', 'bun', 'token'];
-    game.player.x = 800; game.player.y = 552; game.player.facing = 1;
-    game.talkTo('pip');
-    game.dialogue.chars = 999;
-    game.dialogue.index = game.dialogue.lines.length - 1;
-  } else if (name === 'tower') {
-    game.scene = 'tower';
-    game.flags = { lanternClean: true, bunGot: true, fuseGot: true, keyGot: true,
-      towerOpen: true, sawMotor: true, fuseIn: true, stubGot: true, crankGot: true,
-      oilTaken: true, lanternTaken: true, towerLoot: true };
-    game.inventory = ['whistle', 'notebook', 'wrench', 'key', 'oil', 'lantern', 'stub', 'crank'];
+  } else if (name === 'harbour') {
+    game.scene = 'harbour';
+    game.flags = { sawMotor: true, lanternClean: true, ragTaken: true, bunGot: true,
+      fuseGot: true, tokenTaken: true, keyGot: true, towerLoot: true, stubGot: true,
+      crankGot: true, glovesTaken: true, valveTurned: true, sumpDrained: true, pinTaken: true };
+    game.inventory = ['whistle', 'notebook', 'rag', 'wrench', 'key', 'gloves', 'pin'];
+    game.player.x = 462; game.player.y = 556; game.player.facing = -1;
+    game.showLabels = true;
+    game.dialogue = {
+      lines: [['yara', "That's my pin! Silt and all. Now lock the points lever with it — big lever, red disc, you can't miss it."]],
+      choices: null, index: 0, chars: 999,
+    };
+  } else if (name === 'pump') {
+    game.scene = 'pump';
+    game.flags = { sawMotor: true, lanternClean: true, ragTaken: true, bunGot: true,
+      fuseGot: true, keyGot: true, towerLoot: true, stubGot: true, crankGot: true,
+      glovesTaken: true, valveTurned: true, sumpDrained: true };
+    game.inventory = ['whistle', 'notebook', 'rag', 'wrench', 'key', 'gloves'];
+    game.player.x = 798; game.player.y = 560; game.player.facing = 1;
+    game.showLabels = true;
+    game.dialogue = {
+      lines: [['wren', 'Gloves on, valve turned, sump drained — and there it is in the silt. The iron points pin. Yara, we are nearly home.']],
+      choices: null, index: 0, chars: 999,
+    };
+  } else if (name === 'depot') {
+    game.scene = 'depot';
+    game.flags = { sawMotor: true, bunGot: true, fuseGot: true, keyGot: true, towerLoot: true,
+      towerOpen: true, stubGot: true, crankGot: true, fuseIn: true, leverOiled: true,
+      couplingOiled: true, couplingTight: true, lanternHung: true, crankIn: true,
+      pointsSet: true, flagGot: true, flagHung: true, tramReady: true, tramLit: true };
+    game.inventory = ['whistle', 'notebook', 'rag', 'wrench', 'key', 'oil', 'stub', 'gloves'];
     game.player.x = 560; game.player.y = 556; game.player.facing = 1;
     game.showLabels = true;
-  } else if (name === 'ending') {
-    game.flags = { sawMotor: true, bunGot: true, fuseGot: true, keyGot: true, towerLoot: true,
-      stubGot: true, crankGot: true, tramReady: true, tramLit: true, ended: true, leverPulled: true };
-    game.ending = 'dawn';
-    game.mode = 'ending';
+    game.dialogue = {
+      lines: [['vale', 'Everything by the book, conductor. Fuse, oil, lantern, charter — and Yara\u2019s green flag. I shall pretend I planned it.']],
+      choices: null, index: 0, chars: 999,
+    };
   }
 }
 

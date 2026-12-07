@@ -1,7 +1,8 @@
 // engine.js — the game itself: walking, smart-cursor interaction, the
-// dialogue player, inventory use/combine logic, the chained puzzle arc
-// (lantern -> bun -> fuse; token -> key -> tower; stub -> crank; wake the
-// tram), the journal objectives, and the two endings.
+// dialogue player, inventory use/combine logic, the chained puzzle arcs
+// (lantern -> bun -> fuse; token -> key -> tower; stub -> crank; gloves ->
+// steam valve -> sump pin -> harbour points -> green flag; wake the tram),
+// the journal objectives, and the two endings.
 
 import { HOTSPOTS, NPCS, ITEMS, EXAMINE, dialogueFor, FOLLOWUPS } from './story.js';
 import { paintScene, SCENE_TOP, SCENE_BOTTOM } from './paint.js';
@@ -16,6 +17,8 @@ const EXITS = {
   toDepot:   ['depot', 150, 552], toCart: ['cart', 1140, 552], toCanal: ['canal', 150, 552],
   toMarket:  ['market', 640, 552], toMarket2: ['market', 150, 552], toMarket3: ['market', 1140, 552],
   toDepot2:  ['depot', 1080, 552], toDepot3: ['depot', 620, 556],
+  toHarbour: ['harbour', 150, 552], toCanal2: ['canal', 1140, 552],
+  toPump:    ['pump', 150, 552], toHarbour2: ['harbour', 1140, 552],
 };
 
 export class Game {
@@ -50,7 +53,7 @@ export class Game {
   take(id) { this.inventory = this.inventory.filter(i => i !== id); if (this.selected === id) this.selected = null; }
   hotspots() { return HOTSPOTS[this.scene]; }
   solvedCount() {
-    return ['sawMotor','bunGot','fuseGot','keyGot','towerLoot','stubGot','crankGot','tramReady','ended']
+    return ['sawMotor','bunGot','fuseGot','keyGot','towerLoot','stubGot','crankGot','pointsSet','tramReady','ended']
       .filter(f => this.flags[f]).length;
   }
 
@@ -62,6 +65,7 @@ export class Game {
 
   talkTo(npc) {
     const tree = dialogueFor(npc, this.flags, id => this.has(id));
+    if (npc === 'yara') this.flags.yaraMet = true;
     this.startDialogue(tree.lines, tree.choices);
   }
 
@@ -274,6 +278,10 @@ export class Game {
       this.give('crank'); this.flags.crankGot = true;
       this.audio.success();
       this.say('Got the starting crank back! Fit it in the driver\u2019s cab inside No.9.');
+    } else if (id === 'yaraFlag') {
+      this.give('flag'); this.flags.flagGot = true;
+      this.audio.success();
+      this.say('Got the green signal flag! Hang it on tram No.9 in the depot.');
     } else if (id === 'endingDawn') {
       this.finishEnding('dawn');
     } else if (id === 'endingFerry') {
@@ -299,6 +307,12 @@ export class Game {
       : spot.id === 'levers' && f.leverOiled ? 'leversOiled'
       : spot.id === 'seats' && f.stubTaken ? 'seatsDone'
       : spot.id === 'cab' && f.crankIn ? 'cabCrank'
+      : spot.id === 'pointsLever' && f.pointsSet ? 'pointsDone'
+      : spot.id === 'signalDisc' && f.pointsSet ? 'discGreen'
+      : spot.id === 'lostProperty' && f.glovesTaken ? 'lostDone'
+      : spot.id === 'valve' && f.valveTurned ? 'valveDone'
+      : spot.id === 'sump' && f.pinTaken ? 'sumpDone'
+      : spot.id === 'sump' && f.sumpDrained ? 'sumpDrained'
       : spot.id;
     this.say(EXAMINE[key] || spot.label + '.', 5);
   }
@@ -311,6 +325,9 @@ export class Game {
       'key+token': 'Token and key: the two currencies of Brinewick — crossings and doors.',
       'lantern+rag': 'The signal lantern is already clean. Save the rag for sootier work.',
       'stub+whistle': 'You could whistle the charter aloud. Inspector Vale prefers reading.',
+      'gloves+pin': 'You wipe the silt off the pin with a glove. It gleams, briefly, like it matters. It does.',
+      'flag+whistle': 'Flag in one hand, whistle in the other: the full conductor. Yara would approve. Vale would file it.',
+      'gloves+rag': 'Gloves and rag: the complete Brinewick cleaning kit. Mama and Yara, united at last.',
     };
     this.say(lines[pair] || `The ${ITEMS[a].name.toLowerCase()} and the ${ITEMS[b].name.toLowerCase()} have nothing to say to each other.`);
     this.selected = null;
@@ -321,6 +338,7 @@ export class Game {
   interact(spot, item) {
     const f = this.flags;
     const id = spot.id;
+    if (item && !this.has(item)) item = null; // only carried items count
     if (EXITS[id] && !item) {
       const [scene, x, y] = EXITS[id];
       this.scene = scene; this.player.x = x; this.player.y = y;
@@ -341,6 +359,7 @@ export class Game {
       case 'pip': this.talkTo('pip'); break;
       case 'sef': this.talkTo('sef'); break;
       case 'vale': this.talkTo('vale'); break;
+      case 'yara': this.talkTo('yara'); break;
       case 'sooty':
         if (f.lanternClean) this.examine(spot);
         else if (this.has('rag')) this.useItem('rag', spot);
@@ -366,6 +385,7 @@ export class Game {
         break;
       case 'tram':
         if (f.tramLit) this.examine(spot);
+        else if (this.has('flag') && !f.flagHung) this.useItem('flag', spot);
         else if (this.has('lantern') && !f.lanternHung) this.useItem('lantern', spot);
         else {
           this.scene = 'tram'; this.player.x = 150; this.player.y = 556;
@@ -405,6 +425,44 @@ export class Game {
         else this.say(EXAMINE.cab + ' Inspector Vale has the crank — proof of charter will move him.', 5);
         break;
       case 'levers': this.pullLevers(); break;
+      case 'lostProperty':
+        if (!f.glovesTaken) {
+          f.glovesTaken = true; this.give('gloves'); this.audio.pickup();
+          this.say('Took the oilskin gloves from lost property. Steam valves, beware.');
+        } else this.examine(spot);
+        break;
+      case 'valve':
+        if (f.valveTurned) this.examine(spot);
+        else if (this.has('gloves')) this.useItem('gloves', spot);
+        else {
+          this.say(EXAMINE.valve + ' (Yara mentioned gloves in the harbour lost-property crate.)', 5.5);
+          this.audio.refusal();
+        }
+        break;
+      case 'sump':
+        if (f.pinTaken) this.examine(spot);
+        else if (f.sumpDrained) {
+          f.pinTaken = true; this.give('pin'); this.audio.pickup();
+          this.say('Fished the iron points pin out of the silt! Lock it into Yara\u2019s points lever on the harbour platform.', 5.5);
+        } else {
+          this.say(EXAMINE.sump + ' Drain it first: the steam valve, with gloves on.', 5.5);
+          this.audio.refusal();
+        }
+        break;
+      case 'pointsLever':
+        if (f.pointsSet) this.examine(spot);
+        else if (this.has('pin')) this.useItem('pin', spot);
+        else {
+          this.say(EXAMINE.pointsLever + ' Yara, just there, knows where the pin went.', 5.5);
+          this.audio.refusal();
+        }
+        break;
+      case 'passengers':
+        this.startDialogue([
+          ['wren', 'Hold on, everyone. No.9 is coming — charter signed, and I\u2019m setting the points myself.'],
+          ['yara', 'You heard the conductor! Thermoses up. Dawn bell, and we all go home.'],
+        ], [{ id: 'bye', text: 'Back to work, conductor.' }]);
+        break;
       case 'bell':
         this.audio.bell();
         this.say('You ring the ferry bell. Sef, three paces away, applauds politely.');
@@ -442,7 +500,7 @@ export class Game {
     if (item === 'fuse' && id === 'motor' && !f.fuseIn) {
       f.fuseIn = true; f.sawMotor = true; this.take('fuse');
       this.audio.success();
-      this.say('The fuse coil clicks home and glows green. No.9 hums in her sleep. Still needs: oil, wrench, lantern, crank.', 5.5);
+      this.say('The fuse coil clicks home and glows green. No.9 hums in her sleep. Still needs: oil, wrench, lantern, crank, harbour points and flag.', 5.5);
       this.checkTramReady();
       return true;
     }
@@ -480,6 +538,26 @@ export class Game {
       this.checkTramReady();
       return true;
     }
+    if (item === 'gloves' && id === 'valve' && !f.valveTurned) {
+      f.valveTurned = true; f.sumpDrained = true;
+      this.audio.success(); this.audio.creak();
+      this.say('Gloves on, shoulder in — the steam valve turns with a shriek, then a sigh. Below, the sump gurgles itself empty. Search the grate!', 6);
+      return true;
+    }
+    if (item === 'pin' && id === 'pointsLever' && !f.pointsSet) {
+      f.pointsSet = true; this.take('pin');
+      this.audio.success(); this.audio.bell();
+      this.say('The pin locks home and the lever throws with a clang. The signal disc turns GREEN — road set! Yara is waving you over.', 6);
+      this.checkTramReady();
+      return true;
+    }
+    if (item === 'pin' && id === 'yara' && !f.pointsSet) { this.talkTo('yara'); return true; }
+    if (item === 'flag' && id === 'tram' && !f.flagHung) {
+      f.flagHung = true; this.take('flag'); this.audio.success();
+      this.say('The green signal flag flies from No.9\u2019s nose. Every signal-keeper on the line knows: road clear, let her through.');
+      this.checkTramReady();
+      return true;
+    }
     if (item === 'whistle') {
       this.audio.whistle();
       this.say('You blow the whistle at the ' + spot.label.toLowerCase() + '. It remains unmoved, but impressed.');
@@ -495,6 +573,8 @@ export class Game {
     if (!f.couplingTight) missing.push('the coupling oiled and wrenched tight');
     if (!f.lanternHung) missing.push('the signal lantern hung on No.9');
     if (!f.crankIn) missing.push('the crank fitted in the cab');
+    if (!f.pointsSet) missing.push('the harbour points set (Yara, gloves, pump-house valve, iron pin)');
+    else if (!f.flagHung) missing.push('Yara\u2019s green signal flag hung on No.9');
     if (!f.leverOiled) missing.push('this DAWN lever oiled');
     return missing;
   }
@@ -504,7 +584,7 @@ export class Game {
     if (!f.tramReady && this.missingSteps().length === 0) {
       f.tramReady = true; f.tramLit = true;
       this.audio.bell();
-      this.say('☀ Tram No.9 is AWAKE — windows gold, bell bright. Pull the DAWN lever in the signal tower!', 6);
+      this.say('☀ Tram No.9 is AWAKE — windows gold, lantern and green flag high, points set. Pull the DAWN lever in the signal tower!', 6);
     }
   }
 

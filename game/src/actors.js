@@ -1,6 +1,7 @@
 // actors.js — every person in Brinewick, drawn from shapes so each reads
 // by silhouette: Wren's coral scarf, Mama Ilo's apron, Pip's goggles,
-// Old Sef's oilskin and beard, Inspector Vale's grey uniform and clipboard.
+// Old Sef's oilskin and beard, Inspector Vale's grey uniform and clipboard,
+// Yara's orange headscarf, braids and signal flag.
 
 function roundedRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
@@ -87,6 +88,7 @@ const NPC_LOOKS = {
   pip:   { skin:'#e8b08a', hair:'#5a3418', body:'#c96a2e', apron:null, h:0.72 },
   sef:   { skin:'#c98d5f', hair:'#cfd4d2', body:'#b98a1e', apron:null, h:1.06 },
   vale:  { skin:'#e3c39c', hair:'#4a4a52', body:'#4c5563', apron:null, h:1.04 },
+  yara:  { skin:'#7a4a2e', hair:'#1c120c', body:'#5e3a6e', apron:null, h:1.02 },
 };
 
 export function drawNpc(ctx, kind, x, y, scale, facing, t) {
@@ -133,6 +135,17 @@ export function drawNpc(ctx, kind, x, y, scale, facing, t) {
     ctx.strokeStyle = '#9aa4a8'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.arc(26, -152, 7, Math.PI * 0.9, Math.PI * 2.1); ctx.stroke();
   }
+  if (kind === 'yara') { // signal flag on a short pole, white scarf
+    const wave = Math.sin(t * 3.1) * 3;
+    ctx.strokeStyle = '#6b4a2c'; ctx.lineWidth = 3.4;
+    ctx.beginPath(); ctx.moveTo(24, -64); ctx.lineTo(30, -118); ctx.stroke();
+    ctx.fillStyle = '#3d9a6e';
+    ctx.beginPath(); ctx.moveTo(30, -118);
+    ctx.quadraticCurveTo(48, -124 + wave, 58, -112 + wave);
+    ctx.quadraticCurveTo(44, -104 + wave, 31, -102); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#e8dcc0'; roundedRect(ctx, -11, -122, 24, 8, 4); ctx.fill();
+    ctx.fillRect(3, -115, 7, 13);
+  }
   // head
   ctx.fillStyle = look.skin;
   ctx.beginPath(); ctx.arc(1, -138, kind === 'mama' ? 16 : 14.5, 0, Math.PI * 2); ctx.fill();
@@ -155,6 +168,17 @@ export function drawNpc(ctx, kind, x, y, scale, facing, t) {
     ctx.fillStyle = '#cfd4d2';                                             // beard
     ctx.beginPath(); ctx.moveTo(-11, -134); ctx.quadraticCurveTo(0, -104, 12, -134);
     ctx.quadraticCurveTo(4, -126, -4, -126); ctx.closePath(); ctx.fill();
+  } else if (kind === 'yara') {
+    ctx.fillStyle = look.hair;                                             // braids
+    ctx.fillRect(-17, -142, 7, 34); ctx.fillRect(11, -142, 7, 30);
+    ctx.fillStyle = '#e8b64c';
+    ctx.beginPath(); ctx.arc(-13.5, -106, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(14.5, -110, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#e07b39';                                             // orange headscarf
+    ctx.beginPath(); ctx.arc(0, -146, 15.5, Math.PI * 0.95, Math.PI * 2.05); ctx.fill();
+    ctx.fillRect(-15.5, -150, 31, 7);
+    ctx.beginPath(); ctx.moveTo(-14, -148); ctx.lineTo(-22, -128); ctx.lineTo(-9, -140); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#f6d186'; ctx.beginPath(); ctx.arc(6, -154, 2.6, 0, Math.PI * 2); ctx.fill();
   } else if (kind === 'vale') {
     ctx.fillStyle = '#39414d';
     ctx.beginPath(); ctx.ellipse(0, -151, 16, 8, 0, Math.PI, Math.PI * 2); ctx.fill();
