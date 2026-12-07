@@ -4,7 +4,9 @@
 // steam valve -> sump pin -> harbour points -> green flag; wake the tram;
 // secret: promise Noor -> clapper -> dawn bell + floodgate -> song), the
 // journal objectives, the hint system (X), the fast-travel map (N), the
-// achievements tracker (T), and the three endings.
+// achievements tracker (T), and the three endings. Side chain (v4):
+// search the drained sump again for Pip's lost tide-glass, polish it with
+// the dry rag, and let Yara read the easing flood.
 
 import { HOTSPOTS, NPCS, ITEMS, EXAMINE, dialogueFor, FOLLOWUPS, ACHIEVEMENTS, hintFor } from './story.js';
 import { paintScene, SCENE_TOP, SCENE_BOTTOM } from './paint.js';
@@ -71,7 +73,7 @@ export class Game {
   take(id) { this.inventory = this.inventory.filter(i => i !== id); if (this.selected === id) this.selected = null; }
   hotspots() { return HOTSPOTS[this.scene]; }
   solvedCount() {
-    return ['sawMotor','bunGot','fuseGot','keyGot','towerLoot','stubGot','crankGot','pointsSet','tramReady','bellReady','ended']
+    return ['sawMotor','bunGot','fuseGot','keyGot','towerLoot','stubGot','crankGot','pointsSet','tramReady','tideglassRead','bellReady','ended']
       .filter(f => this.flags[f]).length;
   }
 
@@ -210,7 +212,8 @@ export class Game {
     figures.push({ kind: 'wren', x: this.player.x, y: this.player.y, npc: false });
     figures.sort((a, b) => a.y - b.y);
     for (const f of figures) {
-      const scale = 0.82 + (f.y - 452) / 126 * 0.34;
+      // Characters read large by silhouette, nearer ones larger still.
+      const scale = 0.92 + (f.y - 452) / 126 * 0.38;
       if (f.npc) drawNpc(ctx, f.kind, f.x, f.y, scale, f.facing, this.time);
       else drawWren(ctx, f.x, f.y, scale, this.player.facing, this.player.phase, this.player.moving, this.time);
     }
@@ -392,6 +395,18 @@ export class Game {
       this.give('flag'); this.flags.flagGot = true;
       this.audio.success();
       this.say('Got the green signal flag! Hang it on tram No.9 in the depot.');
+    } else if (id === 'pipGlass') {
+      this.flags.tideglassAsked = true;
+      this.startDialogue([
+        ['pip', "Lost? Me? …My tide-glass. Brass storm-glass, crystals in a tube, tells the weather before the harbourmaster's knees do. I was fixing the pump-house gauge and — plop. Straight into the sump."],
+        ['wren', "The sump Yara wants drained for her points pin."],
+        ['pip', "The very same. Drain it, fish her out, polish the silt off with that dry rag, and Yara will read you the dawn. She's the only one who reads crystals properly. Bring me the forecast, conductor."],
+      ], [{ id: 'bye', text:'"Sump, polish, Yara. A side promise, Pip."' }]);
+    } else if (id === 'yaraGlass') {
+      this.flags.tideglassRead = true;
+      this.audio.success(); this.audio.bell();
+      this.say('☀ Yara read the tide-glass: crystals sinking, flood easing by dawn. Weather is on No.9\u2019s side now.', 6);
+      this.checkAchievements();
     } else if (id === 'noorPromise') {
       this.flags.bellPromise = true;
       this.audio.success();
@@ -438,7 +453,8 @@ export class Game {
       : spot.id === 'signalDisc' && f.pointsSet ? 'discGreen'
       : spot.id === 'lostProperty' && f.glovesTaken ? 'lostDone'
       : spot.id === 'valve' && f.valveTurned ? 'valveDone'
-      : spot.id === 'sump' && f.pinTaken ? 'sumpDone'
+      : spot.id === 'sump' && f.tideglassTaken ? 'sumpDone'
+      : spot.id === 'sump' && f.pinTaken ? 'sumpGlass'
       : spot.id === 'sump' && f.sumpDrained ? 'sumpDrained'
       : spot.id === 'dawnBell' && f.bellHung ? 'bellHung'
       : spot.id === 'trough' && f.clapperTaken ? 'troughDone'
@@ -451,6 +467,14 @@ export class Game {
 
   combine(a, b) {
     const pair = [a, b].sort().join('+');
+    if (pair === 'rag+tideglass' && !this.flags.tideglassClean) {
+      // Polish Pip's tide-glass: silt off, crystals visible, Yara can read it.
+      this.flags.tideglassClean = true;
+      this.selected = null;
+      this.audio.success();
+      this.say('You polish the tide-glass with the dry rag until the brass shines and the crystals stand clear in their tube. Now Yara can read the weather.', 6);
+      return;
+    }
     const lines = {
       'bun+rag': 'Wrap the bun in the rag? Mama would know. Mama always knows.',
       'fuse+oil': 'Oiling the fuse coil would make it slippery, not stronger. Pip would faint.',
@@ -464,6 +488,9 @@ export class Game {
       'clapper+song': 'Clapper and song: the bell\u2019s heart and the river\u2019s instructions. Noor would nod, once.',
       'song+whistle': 'You whistle the floodgate song, softly. Somewhere, water changes its mind.',
       'clapper+whistle': 'Whistle for the tram, clapper for the bell. Brinewick runs on things that sing.',
+      'rag+tideglass': 'The tide-glass already shines. Any more polishing and Pip will charge you rent.',
+      'song+tideglass': 'Song for the river, crystals for the sky. Noor and Pip, agreeing about dawn.',
+      'tideglass+whistle': 'You whistle at the tide-glass. The crystals sink a little lower, unimpressed but polite.',
     };
     this.say(lines[pair] || `The ${ITEMS[a].name.toLowerCase()} and the ${ITEMS[b].name.toLowerCase()} have nothing to say to each other.`);
     this.selected = null;
@@ -578,7 +605,11 @@ export class Game {
         }
         break;
       case 'sump':
-        if (f.pinTaken) this.examine(spot);
+        if (f.pinTaken && !f.tideglassTaken) {
+          // Side chain: Pip's lost tide-glass glints where the pin lay.
+          f.tideglassTaken = true; this.give('tideglass'); this.audio.pickup();
+          this.say('Under the silt: Pip\u2019s lost tide-glass, brass and crystal, filmed with mud. Polish it with the dry rag, then let Yara read the weather.', 6);
+        } else if (f.pinTaken) this.examine(spot);
         else if (f.sumpDrained) {
           f.pinTaken = true; this.give('pin'); this.audio.pickup();
           this.say('Fished the iron points pin out of the silt! Lock it into Yara\u2019s points lever on the harbour platform.', 5.5);
@@ -751,6 +782,11 @@ export class Game {
       this.audio.success(); this.audio.creak(); this.audio.splash();
       this.say('The wrench bites, the wheel turns, and the floodgate groans open a hand\u2019s breadth. Water shoulders through the channel. At dawn, the river takes the road.', 6.5);
       this.checkBellReady();
+      return true;
+    }
+    if (item === 'tideglass' && (id === 'yara' || id === 'pip')) { this.talkTo(id); return true; }
+    if (item === 'rag' && id === 'yara' && this.has('tideglass') && !f.tideglassClean) {
+      this.say('Polish the tide-glass itself, conductor — click the rag, then the glass in your inventory. Then Yara reads it.');
       return true;
     }
     if (item === 'song' && (id === 'dawnBell' || id === 'noor')) {

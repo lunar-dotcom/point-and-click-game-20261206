@@ -1,4 +1,4 @@
-# Salt & Signal — The Last Tram of Brinewick
+# Salt & Signal — run the last tram out of drowning Brinewick
 
 [![make.fun](https://make.fun/badge/best-point-and-click-game-20261206-2000.svg)](https://make.fun/c/best-point-and-click-game-20261206-2000)
 [![rank](https://make.fun/badge/best-point-and-click-game-20261206-2000/lunar-dotcom/point-and-click-game-20261206/rank.svg)](https://make.fun/c/best-point-and-click-game-20261206-2000)
@@ -18,7 +18,11 @@ you oil, wrench, lantern, flag and crank the tram awake and choose how the
 night ends. **Three endings** — including a secret one: promise Noor the
 bellfounder you will ring the great dawn bell, fish its brass clapper from
 her quench trough, hang it, oil and wrench the seized floodgate wheel free,
-learn her floodgate song, and ride the flood itself home.
+learn her floodgate song, and ride the flood itself home. A side promise
+runs alongside: Pip has lost his brass tide-glass in the pump-house sump —
+fish it out, polish the silt off with your dry rag, and Yara the
+signal-keeper will read the crystals and tell you whether the flood is
+easing before dawn.
 
 ## What's inside
 
@@ -28,21 +32,26 @@ learn her floodgate song, and ride the flood itself home.
   floodgate — all drawn in canvas with layered silhouettes, lantern glow,
   reflections and rain.
 - **68 named hotspots** with hover labels, verbs and examine lines
-  (press **H** to reveal them all; labels de-overlap automatically).
+  (press **H** for smart labels: the five hotspots nearest Wren, named
+  without burying the painted scene; labels de-overlap automatically).
 - **6 NPCs with branching, state-aware dialogue** — Mama Ilo, Pip, Old Sef,
   Inspector Vale, Yara the harbour signal-keeper and Noor the bellfounder
-  remember what you've done.
-- **17 inventory items** with use-on and combine logic, three chained
+  remember what you've done, down to a lost tide-glass and a weather
+  forecast read from crystals.
+- **18 inventory items** with use-on and combine logic, three chained
   puzzle arcs where each solution unlocks the next (the harbour points
   chain is required to wake the tram; the bell-and-floodgate chain is the
-  secret third ending), and a **journal** (J) tracking eleven objectives.
+  secret third ending; Pip's tide-glass is a side promise), and a
+  **journal** (J) tracking twelve objectives with a night-progress bar and
+  the next objective lit like a lantern.
 - **Hint system** (**X** or the 💡 button) — a contextual nudge first, the
   exact next step if you ask again, for every stage of the night including
   the secret arc.
 - **Map & fast travel** (**N** or the 🗺 button) — a painted route map of
   all nine places; click anywhere you have found to walk there at once.
-- **Achievements tracker** (**T** or the 🏆 button) — 15 achievements with
-  unlock banners, from *The Bun Run* to the secret *Ring Them Home*.
+- **Achievements tracker** (**T** or the 🏆 button) — 16 achievements with
+  unlock banners, from *The Bun Run* to *Read the Weather* and the secret
+  *Ring Them Home*.
 - Walk-to-click character animation, dialogue portraits, a smart cursor,
   and synthesised WebAudio ambience (rain, harbour pad, tram bells) — **M**
   mutes. No assets, no network: static files under `game/`.

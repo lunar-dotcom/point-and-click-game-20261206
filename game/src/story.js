@@ -12,10 +12,13 @@
 // seized floodgate wheel free, learn the floodgate song — and the lever
 // gains a third choice: ring them home on the flood itself. A contextual
 // hint system (X), a fast-travel map (N) and an achievements tracker (T)
-// round out the night.
+// round out the night. Side chain (v4): Pip's lost tide-glass — ask Pip
+// about it, fish it from the drained pump-house sump, polish the silt off
+// with the dry rag, and let Yara read the crystals: the flood is easing,
+// and the dawn run has weather on its side.
 
 export const TITLE = 'Salt & Signal';
-export const SUBTITLE = 'The Last Tram of Brinewick';
+export const SUBTITLE = 'run the last tram out of drowning Brinewick';
 
 export const ITEMS = {
   whistle: { name: "Conductor's whistle", color: '#e8b64c',
@@ -52,6 +55,8 @@ export const ITEMS = {
     examine: "The dawn bell's iron heart, brass-sheathed and heavy as a promise. Noor cast it the year the tramway opened. It wants to sing again." },
   song:    { name: 'Floodgate song sheet', color: '#f0e2c0',
     examine: "Noor's floodgate song, in her own hand: 'Open slow, open true, river take the road for you.' Sing it at the lever and the water listens." },
+  tideglass:{ name: "Pip's tide-glass", color: '#7fd4c9',
+    examine: "A brass storm-glass Pip built from a tram lamp and stubbornness. Crystals climb the tube when the weather turns. Silt films the glass — a dry rag would clear it, and Yara reads these like other people read faces." },
 };
 
 // Hotspot: id, label, rect [x,y,w,h], walkTo [x,y], verb shown in the cursor.
@@ -180,6 +185,7 @@ export const OBJECTIVES = [
   { flag:'crankGot',    text:'Persuade Inspector Vale to return the starting crank.' },
   { flag:'pointsSet',   text:'Set the harbour points: gloves, pump-house valve, iron pin.' },
   { flag:'tramReady',   text:'Wake No.9: fuse in, lever oiled, coupling wrenched, lantern and green flag hung, crank fitted.' },
+  { flag:'tideglassRead', optional:true, text:'☆ Side promise: find Pip\u2019s lost tide-glass (drained sump), polish it with the dry rag, let Yara read the weather.' },
   { flag:'bellReady',   optional:true, text:'☆ Secret: wake the dawn bell in Noor\u2019s yard (canal gate) — clapper, floodgate, song. A third ending.' },
   { flag:'ended',       text:'Pull the DAWN signal lever — and choose how the night ends.' },
 ];
@@ -234,6 +240,7 @@ export const EXAMINE = {
   sump: "An iron grate over the pump sump, black water swirling below. Something heavy glints down there, out of reach.",
   sumpDrained: "The sump is drained to wet stone and silt — and there, in the mud, a heavy iron points pin. Yara's missing pin!",
   sumpDone: "Wet stone, silt, and one heroic snail. The points pin is in your pocket now.",
+  sumpGlass: "Wet stone, silt, a heroic snail — and something brass and glassy glinting in the mud where the pin lay. Pip loses things in the strangest places…",
   boiler: "The pump boiler, riveted and rumbling, firebox glowing like a small captive sunset. It keeps the platform merely flooded, not drowned.",
   gauge: "The pressure gauge needle trembles at 'ENOUGH'. Under it, chalk: 'if needle passes RED, run, then write report'.",
   pipes: "Overhead pipes, lagged in sacking, ticking and sighing as steam shoulders its way to the harbour pumps.",
@@ -308,13 +315,30 @@ export function dialogueFor(npc, flags, has) {
         ['pip', "Deal. And take the heavy wrench too — you'll need it on the coupling. Bring it back or don't, I'm rich now."],
       ],
       choices: [{ id:'pipTrade', text:'Hand over the bun, take the fuse and wrench.' }] };
+    if (flags.tideglassRead) return {
+      lines: [
+        ['pip', "Yara read my tide-glass? Crystals falling, flood easing — see, conductor, science. Well. Science and a bit of showing off. Keep her. She likes you."],
+        ['wren', "The glass or Yara?"],
+        ['pip', "Yes."],
+      ],
+      choices: [{ id:'bye', text:'"Thanks, Pip. For everything."' }] };
+    if (has('tideglass')) return {
+      lines: [
+        ['pip', flags.tideglassClean
+          ? "My tide-glass! And polished! Look at those crystals settle — take her to Yara on the harbour platform, she reads weather like a newspaper."
+          : "My tide-glass! You fished her out of the sump! She's filthy, mind — polish the silt off with that dry rag of yours, then let Yara read her."],
+      ],
+      choices: [{ id:'bye', text:'"Yara reads the weather. Got it."' }] };
     return {
       lines: [
         ['pip', flags.tramReady
           ? "She's alive! Hear that hum? That's my coil singing. I accept payment in buns and glory."
           : "Fuse in the cabinet, oil on the lever, wrench on the coupling, crank in the socket. You've got this, conductor."],
       ],
-      choices: [{ id:'bye', text:'"Thanks, Pip."' }] };
+      choices: [
+        ...(flags.tideglassAsked ? [] : [{ id:'pipGlass', text:'"You look like a man who has lost something."' }]),
+        { id:'bye', text:'"Thanks, Pip."' },
+      ] };
   }
   if (npc === 'sef') {
     if (!flags.keyGot && !has('token')) return {
@@ -375,6 +399,21 @@ export function dialogueFor(npc, flags, has) {
       choices: [{ id:'bye', text:'"Thank you, Inspector."' }] };
   }
   if (npc === 'yara') {
+    // The green flag comes first: never let the tide-glass block it.
+    if (has('tideglass') && flags.tideglassClean && !flags.tideglassRead &&
+        !(flags.pointsSet && !flags.flagGot)) return {
+      lines: [
+        ['yara', "Wait. Is that Pip's tide-glass? Polished, too. Hold her up to the light, conductor — gently, she's shy."],
+        ['wren', "The crystals are sinking down the tube. Is that good or bad?"],
+        ['yara', "Sinking crystals, easing flood. The storm is letting go, Wren. By dawn the water drops a hand's breadth — enough for No.9's wheels, enough for my people. You just read the weather better than the harbourmaster."],
+      ],
+      choices: [{ id:'yaraGlass', text:'"Then dawn is ours, Yara."' }] };
+    if (has('tideglass') && !flags.tideglassClean && !flags.tideglassRead &&
+        !(flags.pointsSet && !flags.flagGot)) return {
+      lines: [
+        ['yara', "Pip's tide-glass! I'd know that brass anywhere. But she's filmed with sump silt — polish her with something dry, conductor, then bring her back and I'll read you the dawn."],
+      ],
+      choices: [{ id:'bye', text:'"Polish, then prophecy. On it."' }] };
     if (!flags.yaraMet) return {
       lines: [
         ['yara', "Conductor! Mind the puddle, it's deeper than your ambitions. I'm Yara — signals, points, and this whole drowning platform are mine."],
@@ -534,6 +573,7 @@ export const ACHIEVEMENTS = [
   { id:'dawnEnding', flag:'endedDawn',   title:'The Dawn Bell',      desc:'Drive No.9 through the flood at dawn.' },
   { id:'ferryEnding',flag:'endedFerry',  title:'The Ferryman\u2019s Price', desc:'Keep the rules and take Sef\u2019s ferry home.' },
   { id:'floodEnding',flag:'endedFlood',  title:'Ring Them Home',     desc:'Secret ending: bell, floodgate and song together.' },
+  { id:'weatherReader',flag:'tideglassRead',title:'Read the Weather', desc:'Find Pip\u2019s tide-glass, polish it, let Yara read the dawn.' },
 ];
 
 // Contextual hints (X): a nudge first, the exact step if asked again.
@@ -595,6 +635,9 @@ export function hintFor(flags, has) {
       'No.9 is nearly awake. The journal (J) lists what remains.',
       'Still to do: ' + missing.join('; ') + '.');
   }
+  if (f.bellReady && !f.tideglassRead) return hint('tideglass',
+    'Pip lost something brass in the pump-house sump, and Yara reads weather the way you read a timetable.',
+    'Side promise: search the drained sump in Pump House No.2 for Pip\u2019s tide-glass, polish it with the dry rag (click rag, then the glass), and show it to Yara on the harbour platform.');
   if (!f.bellReady) return hint('secret',
     'No.9 is awake — but a bell in the bellfounder\u2019s yard (canal gate) still hangs silent. A third ending sleeps there.',
     'Secret arc: promise Noor in the yard, fish the clapper from the quench trough with gloves, hang it in the bell, oil + wrench the floodgate wheel, learn her song — then pull the DAWN lever.');

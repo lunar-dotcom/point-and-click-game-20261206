@@ -16,7 +16,7 @@ const SLOT_LABELS = {
   token: 'Ferry token', fuse: 'Fuse coil', wrench: 'Wrench', key: 'Copper key',
   oil: 'Oil can', lantern: 'Lantern', stub: 'Charter stub', crank: 'Tram crank',
   gloves: 'Gloves', pin: 'Points pin', flag: 'Green flag',
-  clapper: 'Bell clapper', song: 'Song sheet',
+  clapper: 'Bell clapper', song: 'Song sheet', tideglass: 'Tide-glass',
 };
 
 export function wrapText(ctx, text, maxWidth) {
@@ -181,6 +181,20 @@ export function drawItemIcon(ctx, id, cx, cy, s = 1) {
       ctx.fillText('♪', 0, 16);
       ctx.restore(); ctx.textAlign = 'left';
       break;
+    case 'tideglass':
+      // Pip's brass storm-glass: crystal tube in a tram-lamp frame.
+      paintGlow(ctx, 0, 0, 32, '127,212,201', 0.4);
+      ctx.fillStyle = '#8a6420'; ctx.fillRect(-13, -20, 26, 7); ctx.fillRect(-15, 14, 30, 7);
+      ctx.fillStyle = 'rgba(159,216,210,0.9)';
+      ctx.beginPath(); ctx.ellipse(0, 0, 9, 15, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#e8fbff';
+      for (const [dx, dy, r] of [[-3, 8, 3.4], [3, 5, 2.8], [0, 11, 2.4], [-2, 1, 2]]) {
+        ctx.beginPath(); ctx.moveTo(dx, dy - r); ctx.lineTo(dx + r, dy);
+        ctx.lineTo(dx, dy + r); ctx.lineTo(dx - r, dy); ctx.closePath(); ctx.fill();
+      }
+      ctx.strokeStyle = '#c9862e'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(0, 0, 11, 17, 0, 0, Math.PI * 2); ctx.stroke();
+      break;
   }
   ctx.restore();
 }
@@ -212,10 +226,10 @@ export function drawTopBar(ctx, game) {
   ctx.fillStyle = '#f3e3bc';
   ctx.font = 'bold 24px Georgia, serif'; ctx.textAlign = 'left';
   ctx.fillText('⚜ ' + TITLE, 22, 36);
-  ctx.font = 'italic 16px Georgia, serif'; ctx.fillStyle = 'rgba(243,227,188,0.75)';
+  ctx.font = 'italic 14.5px Georgia, serif'; ctx.fillStyle = 'rgba(243,227,188,0.75)';
   ctx.fillText(SUBTITLE, 196, 36);
   ctx.font = 'bold 17px Georgia, serif'; ctx.fillStyle = '#ffd98a'; ctx.textAlign = 'center';
-  ctx.fillText(SCENE_NAMES[game.scene], 512, 35);
+  ctx.fillText(SCENE_NAMES[game.scene], 652, 35);
   // map / hint / trophies / journal pills, plus mute + hotspot keys
   for (const b of TOP_BUTTONS) {
     const hovered = game.mouse.x >= b.x && game.mouse.x <= b.x + b.w &&
@@ -326,19 +340,37 @@ export function drawJournal(ctx, game) {
   ctx.fillStyle = 'rgba(3,12,18,0.72)'; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   panel(ctx, 290, 66, 700, 588, 'rgba(246,236,212,0.98)');
   ctx.fillStyle = '#33241a'; ctx.font = 'bold 30px Georgia, serif'; ctx.textAlign = 'center';
-  ctx.fillText("Wren's Journal", 640, 120);
+  ctx.fillText("Wren's Journal", 640, 112);
   ctx.font = 'italic 16px Georgia, serif'; ctx.fillStyle = '#6e5238';
-  ctx.fillText('the night the flood came, and tram No.9 would not start', 640, 148);
+  ctx.fillText('the night the flood came, and tram No.9 would not start', 640, 138);
+  // Night-progress bar: objectives kept, dawn getting closer.
+  const doneCount = OBJECTIVES.filter(o => game.flags[o.flag]).length;
+  const nextObjective = currentObjective(game.flags);
+  ctx.fillStyle = 'rgba(110,82,56,0.28)';
+  ctx.beginPath(); ctx.roundRect(368, 150, 544, 14, 7); ctx.fill();
+  ctx.fillStyle = '#c9862e';
+  ctx.beginPath();
+  ctx.roundRect(368, 150, Math.max(14, 544 * doneCount / OBJECTIVES.length), 14, 7);
+  ctx.fill();
+  ctx.font = 'bold 13.5px Georgia, serif'; ctx.fillStyle = '#6e5238';
+  ctx.fillText(`night progress — ${doneCount} / ${OBJECTIVES.length} objectives kept · ▶ is next`, 640, 180);
   ctx.textAlign = 'left';
-  let y = 184;
+  let y = 206;
   for (const o of OBJECTIVES) {
     const done = !!game.flags[o.flag];
-    ctx.font = '17.5px Georgia, serif';
-    ctx.fillStyle = done ? '#3d7a4e' : '#33241a';
-    ctx.fillText(done ? '☑' : '☐', 336, y);
+    const isNext = o === nextObjective;
+    const lines = wrapText(ctx, o.text, 560);
+    if (isNext) { // the next thing to do, lit like a lantern
+      ctx.fillStyle = 'rgba(232,182,76,0.38)';
+      ctx.beginPath(); ctx.roundRect(322, y - 19, 636, lines.length * 20 + 12, 8); ctx.fill();
+    }
+    ctx.font = '17px Georgia, serif';
+    ctx.fillStyle = done ? '#3d7a4e' : isNext ? '#a83a2c' : '#33241a';
+    ctx.fillText(done ? '☑' : isNext ? '▶' : '☐', 336, y);
     ctx.fillStyle = done ? 'rgba(51,36,26,0.55)' : '#33241a';
-    wrapText(ctx, o.text, 580).forEach((l, i) => ctx.fillText(l, 368, y + i * 21));
-    y += 21 * Math.max(1, wrapText(ctx, o.text, 580).length) + 8;
+    if (isNext) ctx.font = 'bold 17px Georgia, serif';
+    lines.forEach((l, i) => ctx.fillText(l, 368, y + i * 20));
+    y += 20 * Math.max(1, lines.length) + 6;
   }
   ctx.fillStyle = '#6e5238'; ctx.font = 'italic 15px Georgia, serif'; ctx.textAlign = 'center';
   ctx.fillText(`🏆 Achievements ${game.achievements.length}/${ACHIEVEMENTS.length} [T]   ·   🗺 Map [N]   ·   💡 Hint [X]`, 640, 618);
@@ -454,11 +486,17 @@ export function drawAchToast(ctx, game) {
 }
 
 export function drawHotspotHints(ctx, game) {
-  const spots = game.hotspots();
+  // Smart labels (H): name only the five hotspots nearest Wren, so the
+  // painted scene stays readable; the hovered hotspot always answers.
+  const byDistance = [...game.hotspots()].sort((a, b) =>
+    Math.hypot(a.walk[0] - game.player.x, a.walk[1] - game.player.y) -
+    Math.hypot(b.walk[0] - game.player.x, b.walk[1] - game.player.y));
+  const spots = game.showLabels
+    ? byDistance.filter((h, i) => i < 5 || h === game.hover)
+    : byDistance.filter(h => h === game.hover);
   const placed = []; // label rects already drawn, for de-overlapping
   for (const h of spots) {
     const hovered = game.hover === h;
-    if (!hovered && !game.showLabels) continue;
     const [x, y, w, hh] = h.rect;
     ctx.save();
     ctx.strokeStyle = hovered ? 'rgba(255,217,138,0.95)' : 'rgba(255,217,138,0.4)';
@@ -599,7 +637,7 @@ export function drawEnding(ctx, game, t) {
   ];
   lines.forEach((l, i) => ctx.fillText(l, 640, 172 + i * 25));
   ctx.fillStyle = '#ffd98a'; ctx.font = 'bold 21px Georgia, serif';
-  ctx.fillText(`Puzzles solved: ${game.solvedCount()} / 11 · 🏆 ${game.achievements.length}/${ACHIEVEMENTS.length} · Click or press R to play again`, 640, 372);
+  ctx.fillText(`Puzzles solved: ${game.solvedCount()} / 12 · 🏆 ${game.achievements.length}/${ACHIEVEMENTS.length} · Click or press R to play again`, 640, 372);
   ctx.textAlign = 'left';
   paintRain(ctx, t, dawn || flood ? 0.25 : 0.8);
 }
